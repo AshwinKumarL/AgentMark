@@ -1,0 +1,45 @@
+experiment: setup
+model: mock
+penalty: 0
+seed: 1
+log_frames: true
+match:
+  duration_s: 600
+map:
+  width: 31
+  height: 21
+  movement_directions: 4
+  obstacles: false
+  one_agent_per_tile: true
+  mirror_x: true
+  team_size: 3
+  vision_radius: 5
+  central_zone: {min_x: 10, max_x: 20}
+  home_zone_a: {min_x: 0, max_x: 9}
+  home_zone_b: {min_x: 21, max_x: 30}
+  zone_closed_s: 60
+  zone_open_s: 60
+  warning_s: 10
+  spawns_a: [[1, 9], [1, 10], [1, 11]]
+  chest_a: [8, 10]
+  chest_b: [22, 10]
+combat:
+  health: 3
+  attack_range_diagonal: true
+  attack_cooldown_s: 2
+  damage: 1
+  respawn_s: 15
+  capacity: 5
+  deposit_radius: 1
+  decision_interval_s: 5
+  triggered_on: [hit, first_enemy_seen, respawn]
+  message_max_words: 20
+  reason_max_words: 25
+resources:
+  coal: {points: 3, mining_s: 2, regrow_s: 2, veins_a: [[3, 5], [3, 10], [3, 15]]}
+  copper: {points: 4, mining_s: 2, regrow_s: 2, veins_a: [[5, 7], [5, 13]]}
+  iron: {points: 5, mining_s: 2, regrow_s: 3, veins_a: [[6, 3], [6, 17]]}
+  gold: {points: 10, mining_s: 4, regrow_s: 4, veins_central: [[15, 4], [15, 10], [15, 16]]}
+  diamond: {points: 15, mining_s: 4, regrow_s: 5, veins_central: [[12, 10], [18, 10]]}
+score:
+  formula: gross - penalty_times_deaths

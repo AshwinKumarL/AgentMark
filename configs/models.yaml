@@ -1,0 +1,5 @@
+providers:
+  openai: {model_id: "<FILL: exact model id>"}
+  google: {model_id: "<FILL: exact model id>"}
+  anthropic: {model_id: "<FILL: exact model id>"}
+  xai: {model_id: "<FILL: exact model id>"}
