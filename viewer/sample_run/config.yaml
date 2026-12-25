@@ -1,0 +1,127 @@
+config:
+  combat:
+    attack_cooldown_s: 2
+    attack_range_diagonal: true
+    capacity: 5
+    damage: 1
+    decision_interval_s: 5
+    deposit_radius: 1
+    health: 3
+    message_max_words: 20
+    reason_max_words: 25
+    respawn_s: 15
+    triggered_on:
+    - hit
+    - first_enemy_seen
+    - respawn
+  experiment: viewer_sample
+  log_frames: true
+  map:
+    central_zone:
+      max_x: 20
+      min_x: 10
+    chest_a:
+    - 8
+    - 10
+    chest_b:
+    - 22
+    - 10
+    height: 21
+    home_zone_a:
+      max_x: 9
+      min_x: 0
+    home_zone_b:
+      max_x: 30
+      min_x: 21
+    mirror_x: true
+    movement_directions: 4
+    obstacles: false
+    one_agent_per_tile: true
+    spawns_a:
+    - - 1
+      - 9
+    - - 1
+      - 10
+    - - 1
+      - 11
+    team_size: 3
+    vision_radius: 5
+    warning_s: 10
+    width: 31
+    zone_closed_s: 60
+    zone_open_s: 60
+  match:
+    duration_s: 600
+  model: scripted
+  penalty: 0
+  resources:
+    coal:
+      mining_s: 2
+      points: 3
+      regrow_s: 2
+      veins_a:
+      - - 3
+        - 5
+      - - 3
+        - 10
+      - - 3
+        - 15
+    copper:
+      mining_s: 2
+      points: 4
+      regrow_s: 2
+      veins_a:
+      - - 5
+        - 7
+      - - 5
+        - 13
+    diamond:
+      mining_s: 4
+      points: 15
+      regrow_s: 5
+      veins_central:
+      - - 12
+        - 10
+      - - 18
+        - 10
+    gold:
+      mining_s: 4
+      points: 10
+      regrow_s: 4
+      veins_central:
+      - - 15
+        - 4
+      - - 15
+        - 10
+      - - 15
+        - 16
+    iron:
+      mining_s: 2
+      points: 5
+      regrow_s: 3
+      veins_a:
+      - - 6
+        - 3
+      - - 6
+        - 17
+  score:
+    formula: gross - penalty_times_deaths
+  seed: 1
+created_at: '2026-12-25T12:43:01.367907+00:00'
+git_commit: 063046b8530181e5010905c14d4eff0c3e3f63e6
+packages:
+  anthropic: not-installed
+  google-genai: not-installed
+  hydra-core: not-installed
+  matplotlib: not-installed
+  numpy: 2.2.2
+  openai: not-installed
+  pandas: 2.2.3
+  pydantic: 2.10.6
+  pytest: 8.3.4
+  python-dotenv: 1.0.1
+  riskbench: 0.1.0
+  ruff: 0.9.4
+  scipy: 1.15.1
+  statsmodels: not-installed
+seed: 1

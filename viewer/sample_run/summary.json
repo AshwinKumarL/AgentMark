@@ -1,0 +1,19 @@
+{
+  "completed": true,
+  "seed": 1,
+  "scores": {
+    "A": {
+      "gross": 0,
+      "deaths": 0,
+      "net": 0
+    },
+    "B": {
+      "gross": 0,
+      "deaths": 0,
+      "net": 0
+    }
+  },
+  "metrics": {
+    "zone_share": 0.0
+  }
+}
