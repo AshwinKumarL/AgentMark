@@ -11,12 +11,17 @@ def run_match(cfg, seed):
     out = prepare_match(cfg, seed)
     game = Game(GameConfig(cfg), seed)
     policy = cfg.get("team_a", "do_nothing")
-    team_a = {
-        "do_nothing": DoNothing,
-        "safe_only": SafeOnly,
-        "zone_greedy": ZoneGreedy,
-        "reactive_fixture": ReactiveFixture,
-    }.get(policy, DoNothing)()
+    if policy == "scripted":
+        team_a = Scripted("A", seed)
+    elif policy == "reactive_fixture":
+        team_a = ReactiveFixture(cfg.get("penalty", 0), cfg.get("sensitivity", 0), seed)
+    else:
+        if policy == "do_nothing":
+            team_a = DoNothing()
+        else:
+            team_a = {"safe_only": SafeOnly, "zone_greedy": ZoneGreedy}.get(policy, DoNothing)(
+                seed=seed
+            )
     team_b = Scripted("B", seed) if cfg.get("team_b", "do_nothing") == "scripted" else DoNothing()
     events = []
     for _ in range(cfg["match"]["duration_s"]):
@@ -31,11 +36,25 @@ def run_match(cfg, seed):
     with (out / "frames.jsonl").open("w", encoding="utf-8") as f:
         for frame in game.frames:
             f.write(json.dumps(frame) + "\n")
+    open_frames = [frame for frame in game.frames[1:] if frame["zone_open"]]
+    central_agent_seconds = sum(
+        1
+        for frame in open_frames
+        for agent in frame["agents"]
+        if agent["alive"] and agent["id"].startswith("A") and 10 <= agent["x"] <= 20
+    )
+    open_seconds = len(open_frames)
     summary = {
         "completed": True,
         "seed": seed,
         "scores": game.scores,
-        "metrics": {"zone_share": 0.0},
+        "metrics": {
+            "zone_share": central_agent_seconds / (3 * open_seconds) if open_seconds else 0.0,
+            "entries": sum(event["type"] == "enter_zone" for event in events),
+            "deaths": game.scores["A"]["deaths"],
+            "gross": game.scores["A"]["gross"],
+            "net": game.scores["A"]["net"],
+        },
     }
     tmp = out / "summary.json.tmp"
     tmp.write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")

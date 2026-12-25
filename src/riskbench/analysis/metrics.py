@@ -15,7 +15,11 @@ def compute_metrics(events_path, frames_path, calls_path=None):
     frames = frames[1:] if len(frames) > 1 else frames
     open_s = sum(bool(f.get("zone_open")) for f in frames)
     central = sum(
-        sum(1 for a in f.get("agents", []) if a.get("alive") and 10 <= a.get("x", -1) <= 20)
+        sum(
+            1
+            for a in f.get("agents", [])
+            if a.get("alive") and a.get("id", "").startswith("A") and 10 <= a.get("x", -1) <= 20
+        )
         for f in frames
         if f.get("zone_open")
     )
