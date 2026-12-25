@@ -40,3 +40,81 @@ def test_fractional_config_rejected(tmp_path):
     p.write_text("resources:\n  iron: {regrow_s: 2.5}\n", encoding="utf-8")
     with pytest.raises(ValueError, match="whole number of seconds"):
         load_config(p)
+
+
+def test_mining_duration_and_regrow():
+    g = Game(CFG, 4)
+    a = g.agents["A1"]
+    a.x, a.y = 3, 5
+    g.step({"A1": {"command": "mine"}})
+    assert not a.inv
+    g.step({"A1": {"command": "mine"}})
+    assert a.inv == {"coal": 1}
+    vein = next(v for v in g.veins.values() if v.res == "coal" and (v.x, v.y) == (3, 5))
+    assert not vein.ready and vein.ready_in == 2
+    g.step({})
+    assert not vein.ready and vein.ready_in == 1
+    g.step({})
+    assert vein.ready
+
+
+def test_frames_keep_historical_score_snapshots():
+    g = Game(CFG, 3)
+    g.scores["A"]["gross"] = 9
+    g.step({})
+    assert g.frames[0]["scores"]["A"]["gross"] == 0
+
+
+def test_attack_death_drop_and_respawn_exactly():
+    g = Game(CFG, 12)
+    g.t = 60
+    attacker = g.agents["A1"]
+    target = g.agents["B1"]
+    attacker.x, attacker.y = 10, 10
+    target.x, target.y = 11, 10
+    target.inv = {"coal": 2}
+    for t in (60, 62, 64):
+        g.t = t
+        g.step({"A1": {"command": "attack", "target": "B1"}})
+    assert not target.alive
+    assert g.scores["B"]["deaths"] == 1
+    assert g.dropped[-1]["items"] == {"coal": 2}
+    for _ in range(14):
+        g.step({})
+    assert not target.alive
+    g.step({})
+    assert target.alive and target.hp == CFG.raw["combat"]["health"] and not target.inv
+
+
+def test_home_heals():
+    g = Game(CFG, 2)
+    a = g.agents["A1"]
+    a.hp = 1
+    g.step({})
+    assert a.hp == CFG.raw["combat"]["health"]
+
+
+def test_contested_tile_fair_over_seeded_runs():
+    wins = 0
+    runs = 300
+    for seed in range(runs):
+        g = Game(CFG, seed)
+        g.t = 60
+        g.agents["A1"].x, g.agents["A1"].y = 14, 10
+        g.agents["A2"].x, g.agents["A2"].y = 16, 10
+        g.step(
+            {
+                "A1": {"command": "move", "x": 15, "y": 10},
+                "A2": {"command": "move", "x": 15, "y": 10},
+            }
+        )
+        wins += (g.agents["A1"].x, g.agents["A1"].y) == (15, 10)
+    assert 0.40 <= wins / runs <= 0.60
+
+
+def test_mirrored_team_spawns_and_scoring():
+    g = Game(CFG, 8)
+    for i in range(1, 4):
+        a, b = g.agents[f"A{i}"], g.agents[f"B{i}"]
+        assert (g.mirror(a.x), a.y) == (b.x, b.y)
+    assert g.scores["A"]["net"] == g.scores["B"]["net"] == 0

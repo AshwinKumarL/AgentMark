@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 import random
+import copy
 
 
 @dataclass(frozen=True)
@@ -225,6 +226,7 @@ class Game:
                 a.respawn_in = self.cfg["combat"]["respawn_s"]
                 a.inv = {}
                 self._emit("death", agent=a.id, x=a.x, y=a.y)
+        mined_this_tick = set()
         for a in self.agents.values():
             if not a.alive:
                 continue
@@ -245,6 +247,7 @@ class Game:
                         a.inv[v.res] = a.inv.get(v.res, 0) + 1
                         v.ready = False
                         v.ready_in = self.cfg["resources"][v.res]["regrow_s"]
+                        mined_this_tick.add(v.id)
                         a.mining_vein = None
                         a.mining_elapsed = 0
                         self._emit("mine_done", agent=a.id, vein=v.id, res=v.res)
@@ -269,7 +272,7 @@ class Game:
             if h["min_x"] <= a.x <= h["max_x"]:
                 a.hp = self.cfg["combat"]["health"]
         for v in self.veins.values():
-            if not v.ready:
+            if not v.ready and v.id not in mined_this_tick:
                 v.ready_in -= 1
                 if v.ready_in <= 0:
                     v.ready = True
@@ -287,7 +290,7 @@ class Game:
             "zone_open": self.zone_open(),
             "warning": self.zone_open() and self.zone_countdown() <= self.map["warning_s"],
             "zone_changes_in": self.zone_countdown(),
-            "scores": self.scores,
+            "scores": copy.deepcopy(self.scores),
             "agents": [
                 {
                     "id": a.id,
