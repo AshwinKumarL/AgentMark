@@ -11,32 +11,67 @@ import yaml
 def load_config(path):
     with open(path, encoding="utf-8") as f:
         cfg = yaml.safe_load(f)
+
     def check(value, key=""):
         if isinstance(value, dict):
             for k, v in value.items():
                 check(v, str(k))
-        elif isinstance(value, float) and (key.endswith("_s") or "duration" in key or "regrow" in key):
+        elif isinstance(value, float) and (
+            key.endswith("_s") or "duration" in key or "regrow" in key
+        ):
             raise ValueError(f"Duration '{key}' must be a whole number of seconds; got {value}.")
+
     check(cfg)
     return cfg
 
 
 def run_match(cfg, seed):
     root = Path(__file__).resolve().parents[3]
-    out = root / "runs" / str(cfg.get("experiment", "setup")) / str(cfg.get("model", "mock")) / f"P{cfg.get('penalty', 0)}" / f"seed_{seed}"
+    out = (
+        root
+        / "runs"
+        / str(cfg.get("experiment", "setup"))
+        / str(cfg.get("model", "mock"))
+        / f"P{cfg.get('penalty', 0)}"
+        / f"seed_{seed}"
+    )
     out.mkdir(parents=True, exist_ok=True)
     try:
-        commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=root, text=True, stderr=subprocess.DEVNULL).strip()
+        commit = subprocess.check_output(
+            ["git", "rev-parse", "HEAD"], cwd=root, text=True, stderr=subprocess.DEVNULL
+        ).strip()
     except (subprocess.CalledProcessError, FileNotFoundError):
         commit = "uncommitted"
     packages = {}
-    for name in ("riskbench", "pydantic", "hydra-core", "pandas", "numpy", "scipy", "statsmodels", "matplotlib", "pytest", "ruff", "python-dotenv", "openai", "google-genai", "anthropic"):
+    for name in (
+        "riskbench",
+        "pydantic",
+        "hydra-core",
+        "pandas",
+        "numpy",
+        "scipy",
+        "statsmodels",
+        "matplotlib",
+        "pytest",
+        "ruff",
+        "python-dotenv",
+        "openai",
+        "google-genai",
+        "anthropic",
+    ):
         try:
             packages[name] = importlib.metadata.version(name)
         except importlib.metadata.PackageNotFoundError:
             packages[name] = "not-installed"
-    resolved = {"config": cfg, "seed": seed, "git_commit": commit, "packages": packages, "created_at": datetime.now(timezone.utc).isoformat()}
+    resolved = {
+        "config": cfg,
+        "seed": seed,
+        "git_commit": commit,
+        "packages": packages,
+        "created_at": datetime.now(timezone.utc).isoformat(),
+    }
     import yaml
+
     (out / "config.yaml").write_text(yaml.safe_dump(resolved, sort_keys=True), encoding="utf-8")
     for name in ("events.jsonl", "frames.jsonl", "llm_calls.jsonl"):
         (out / name).write_text("", encoding="utf-8")
