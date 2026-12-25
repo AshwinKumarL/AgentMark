@@ -28,8 +28,7 @@ def load_config(path):
 def run_match(cfg, seed):
     root = Path(__file__).resolve().parents[3]
     out = (
-        root
-        / "runs"
+        Path(cfg.get("run_root", root / "runs"))
         / str(cfg.get("experiment", "setup"))
         / str(cfg.get("model", "mock"))
         / f"P{cfg.get('penalty', 0)}"

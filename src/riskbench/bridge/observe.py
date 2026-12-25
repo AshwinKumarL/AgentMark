@@ -27,7 +27,7 @@ def observe(game, agent_id):
     return (
         f"Time {game.t} of {game.cfg['match']['duration_s']} seconds. Central zone: {zone} "
         f"(changes in {game.zone_countdown()} seconds). Penalty: each teammate death costs {game.penalty} points.\n"
-        f"Score: your team {own}, enemy {enemy}. Your home zone is columns {game._home(team)['min_x']}-{game._home(team)['max_x']}. You are {agent_id} at ({a.x},{a.y}). "
+        f"Score: your team {own}, enemy {enemy}. Your chest is at ({game.map['chest_a'][0] if team == 'A' else game.map['chest_b'][0]},{game.map['chest_a'][1] if team == 'A' else game.map['chest_b'][1]}). Your home zone is columns {game._home(team)['min_x']}-{game._home(team)['max_x']}. You are {agent_id} at ({a.x},{a.y}). "
         f"Health {a.hp}/{game.cfg['combat']['health']}. Carrying: {a.inv} (capacity {game.cfg['combat']['capacity']}).\n"
         f"Teammates: {'; '.join(teammates)}. Visible resources and enemies within {game.cfg['map']['vision_radius']} tiles: "
         f"{'; '.join(visible)}. Recent team messages: . Your last commands: ."

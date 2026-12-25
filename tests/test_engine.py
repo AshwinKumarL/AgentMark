@@ -118,3 +118,56 @@ def test_mirrored_team_spawns_and_scoring():
         a, b = g.agents[f"A{i}"], g.agents[f"B{i}"]
         assert (g.mirror(a.x), a.y) == (b.x, b.y)
     assert g.scores["A"]["net"] == g.scores["B"]["net"] == 0
+
+
+def test_closed_zone_blocks_entry_then_open_allows():
+    g = Game(CFG, 21)
+    a = g.agents["A1"]
+    a.x, a.y = 9, 10
+    g.step({"A1": {"command": "move", "x": 10, "y": 10}})
+    assert (a.x, a.y) != (10, 10)
+    g.t = 60
+    g.step({"A1": {"command": "move", "x": 10, "y": 10}})
+    assert (a.x, a.y) == (10, 10)
+
+
+def test_capacity_and_net_score_formula():
+    cfg = dict(CFG.raw, penalty=30)
+    g = Game(cfg, 9)
+    a = g.agents["A1"]
+    a.x, a.y = 8, 10
+    a.inv = {"coal": 5}
+    g.step({"A1": {"command": "deposit"}})
+    g.scores["A"]["deaths"] = 2
+    g.step({})
+    assert g.scores["A"]["gross"] == 15
+    assert g.scores["A"]["net"] == 15 - 30 * 2
+
+
+def test_match_has_601_frames():
+    g = Game(CFG, 10)
+    for _ in range(CFG.raw["match"]["duration_s"]):
+        g.step({})
+    assert len(g.frames) == CFG.raw["match"]["duration_s"] + 1
+
+
+def test_mining_respects_capacity():
+    g = Game(CFG, 22)
+    a = g.agents["A1"]
+    a.x, a.y = 3, 5
+    a.inv = {"coal": 5}
+    for _ in range(3):
+        g.step({"A1": {"command": "mine"}})
+    assert a.inv == {"coal": 5}
+    vein = next(v for v in g.veins.values() if v.res == "coal" and (v.x, v.y) == (3, 5))
+    assert vein.ready
+
+
+def test_attacks_do_not_damage_home_agents():
+    g = Game(CFG, 23)
+    a, b = g.agents["A1"], g.agents["B1"]
+    a.x, a.y = 8, 10
+    b.x, b.y = 9, 10
+    b.hp = 1
+    g.step({"A1": {"command": "attack", "target": "B1"}})
+    assert b.hp == 1

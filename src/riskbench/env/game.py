@@ -209,7 +209,7 @@ class Game:
                 and target.alive
                 and target.team != a.team
                 and self._distance((a.x, a.y), (target.x, target.y)) <= 1
-                and self.zone_of(target.x, target.y) != target.team
+                and self.zone_of(target.x, target.y) == "central"
             ):
                 hits.append((a, target))
                 a.attack_ready_at = self.t + self.cfg["combat"]["attack_cooldown_s"]

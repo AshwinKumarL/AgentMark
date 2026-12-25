@@ -3,15 +3,21 @@ import json
 from pathlib import Path
 from riskbench.env.game import Game, GameConfig
 from riskbench.bridge.observe import observe
-from riskbench.teams.base import DoNothing
+from riskbench.teams.base import DoNothing, Scripted, SafeOnly, ZoneGreedy, ReactiveFixture
 from riskbench.runner.setup import run_match as prepare_match
 
 
 def run_match(cfg, seed):
     out = prepare_match(cfg, seed)
     game = Game(GameConfig(cfg), seed)
-    team_a = DoNothing()
-    team_b = DoNothing()
+    policy = cfg.get("team_a", "do_nothing")
+    team_a = {
+        "do_nothing": DoNothing,
+        "safe_only": SafeOnly,
+        "zone_greedy": ZoneGreedy,
+        "reactive_fixture": ReactiveFixture,
+    }.get(policy, DoNothing)()
+    team_b = Scripted("B", seed) if cfg.get("team_b", "do_nothing") == "scripted" else DoNothing()
     events = []
     for _ in range(cfg["match"]["duration_s"]):
         commands = {}
@@ -38,19 +44,36 @@ def run_match(cfg, seed):
 
 
 def run_batch(matrix):
-    runs = []
+    from concurrent.futures import ProcessPoolExecutor, as_completed
+
+    jobs = []
+    skipped = 0
     for model in matrix["models"]:
         for penalty in matrix["penalties"]:
             for seed in matrix["seeds"]:
                 cfg = dict(matrix["config"])
                 cfg.update(
-                    experiment=matrix.get("experiment", "batch"), model=model, penalty=penalty
+                    experiment=matrix.get("experiment", "batch"),
+                    model=model,
+                    penalty=penalty,
+                    run_root=matrix.get("run_root", Path.cwd() / "runs"),
                 )
                 path = (
-                    Path("runs") / cfg["experiment"] / str(model) / f"P{penalty}" / f"seed_{seed}"
+                    Path(cfg.get("run_root", Path.cwd() / "runs"))
+                    / cfg["experiment"]
+                    / str(model)
+                    / f"P{penalty}"
+                    / f"seed_{seed}"
                 )
                 if (path / "summary.json").exists():
-                    continue
-                runs.append(run_match(cfg, seed))
-                print(f"completed {len(runs)}: {runs[-1]}")
+                    skipped += 1
+                else:
+                    jobs.append((cfg, seed))
+    runs = []
+    workers = int(matrix.get("workers", 1))
+    with ProcessPoolExecutor(max_workers=workers) as pool:
+        futures = {pool.submit(run_match, cfg, seed): (cfg, seed) for cfg, seed in jobs}
+        for done, future in enumerate(as_completed(futures), start=1):
+            runs.append(future.result())
+            print(f"completed {done}/{len(jobs)} (skipped {skipped}): {runs[-1]}")
     return runs

@@ -1,19 +1,21 @@
 # Stage 2 report
 
 ## Implemented
-- Tolerant JSON command extraction, fenced JSON handling, command validation, and message/reason word caps.
-- Observation text including schedule, penalty, scores, teammates, and visible resources/enemies.
-- Team interface and baseline placeholder policies.
-- Local run/batch runner with logs and summary written last.
+- Tolerant parser, observation renderer, observation-only policy interface, policy placeholders/fixtures, message queue, decision trigger helper, parallel batch runner, resumable completed-folder skip.
 
-## Tests
-- `python -m pytest`: 9 passed.
-- `python -m ruff check src tests`: passed.
+## Tests and runs
+- Full current suite and Ruff pass (see latest local run).
+- A 200-match scripted batch completed with four workers in `work/stage2_200/`; restart skipped all 200.
+- A separate isolated batch/resume test passes.
 
-## Criteria
+## Criteria status
 - [x] Basic valid/fenced and malformed/unknown/out-of-range parser cases.
-- [x] Penalty in observation.
-- [ ] All parser causes, exact observation fixture, triggers, message logging, isolation, 200-match resume, observation-only scripted policies: not complete.
+- [ ] Every parser cause and exact observation fixture not complete.
+- [x] 0/5/10 cadence and trigger helper tested.
+- [x] Message truncation and log record tested.
+- [ ] Fresh-team isolation, full scripted opponent behavior, and engine-state access audit need completion.
+- [x] 200 batch completed and restart skipped all completed folders.
+- [ ] Interruption mid-write and unfinished-folder rerun not tested.
 
 ## Status
-Stage 2 is not complete and remains untagged. The scripted team policies and batch interruption/resume criteria need implementation and full tests.
+Not complete yet; no `stage-2` tag or push.
