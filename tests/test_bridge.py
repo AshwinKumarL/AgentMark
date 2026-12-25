@@ -31,3 +31,10 @@ def test_observation_has_penalty_header():
     rendered = observe(game, "A1")
     assert "Penalty: each teammate death costs 30 points." in rendered
     assert "Central zone" in rendered and "home zone" in rendered
+
+
+def test_parser_uses_first_complete_json_object_and_rejects_boolean_coordinates():
+    parsed = parse_reply('reply: {"command":"wait"} then {"command":"fly"}', 31, 21)
+    assert parsed["command"] == "wait"
+    with pytest.raises(CommandError, match="out_of_range"):
+        parse_reply('{"command":"move","x":true,"y":2}', 31, 21)

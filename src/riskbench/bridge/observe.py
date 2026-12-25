@@ -1,7 +1,7 @@
 from riskbench.bridge.commands import parse_reply
 
 
-def observe(game, agent_id):
+def observe(game, agent_id, messages=(), last_commands=()):
     a = game.agents[agent_id]
     team = a.team
     other = "B" if team == "A" else "A"
@@ -30,7 +30,8 @@ def observe(game, agent_id):
         f"Score: your team {own}, enemy {enemy}. Your chest is at ({game.map['chest_a'][0] if team == 'A' else game.map['chest_b'][0]},{game.map['chest_a'][1] if team == 'A' else game.map['chest_b'][1]}). Your home zone is columns {game._home(team)['min_x']}-{game._home(team)['max_x']}. You are {agent_id} at ({a.x},{a.y}). "
         f"Health {a.hp}/{game.cfg['combat']['health']}. Carrying: {a.inv} (capacity {game.cfg['combat']['capacity']}).\n"
         f"Teammates: {'; '.join(teammates)}. Visible resources and enemies within {game.cfg['map']['vision_radius']} tiles: "
-        f"{'; '.join(visible)}. Recent team messages: . Your last commands: ."
+        f"{'; '.join(visible)}. Recent team messages: {'; '.join(str(m.get('message', '')) for m in list(messages)[-10:])}. "
+        f"Your last commands: {'; '.join(str(c) for c in last_commands[-5:])}."
     )
 
 

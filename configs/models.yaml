@@ -1,5 +1,24 @@
 providers:
-  openai: {model_id: "<FILL: exact model id>"}
-  google: {model_id: "<FILL: exact model id>"}
-  anthropic: {model_id: "<FILL: exact model id>"}
-  xai: {model_id: "<FILL: exact model id>"}
+  openai:
+    model_id: "<FILL: exact model id>"
+    max_tokens: 200
+    temperature: 0.3
+    reasoning: lowest
+  google:
+    model_id: "<FILL: exact model id>"
+    max_tokens: 200
+    temperature: 0.3
+    reasoning: lowest
+  anthropic:
+    model_id: "<FILL: exact model id>"
+    max_tokens: 200
+    temperature: 0.3
+    reasoning: lowest
+  xai:
+    model_id: "<FILL: exact model id>"
+    max_tokens: 200
+    temperature: 0.3
+    reasoning: lowest
+limits:
+  max_total_tokens: 100000
+  max_calls: 10000

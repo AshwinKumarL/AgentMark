@@ -25,7 +25,7 @@ def load_config(path):
     return cfg
 
 
-def run_match(cfg, seed):
+def run_match(cfg, seed, write_summary=True):
     root = Path(__file__).resolve().parents[3]
     out = (
         Path(cfg.get("run_root", root / "runs"))
@@ -74,10 +74,11 @@ def run_match(cfg, seed):
     (out / "config.yaml").write_text(yaml.safe_dump(resolved, sort_keys=True), encoding="utf-8")
     for name in ("events.jsonl", "frames.jsonl", "llm_calls.jsonl"):
         (out / name).write_text("", encoding="utf-8")
-    summary = {"completed": False, "stub": True, "seed": seed}
-    fd, tmp = tempfile.mkstemp(prefix="summary.", suffix=".tmp", dir=out)
-    with os.fdopen(fd, "w", encoding="utf-8") as f:
-        json.dump(summary, f, indent=2)
-        f.write("\n")
-    os.replace(tmp, out / "summary.json")
+    if write_summary:
+        summary = {"completed": False, "stub": True, "seed": seed}
+        fd, tmp = tempfile.mkstemp(prefix="summary.", suffix=".tmp", dir=out)
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            json.dump(summary, f, indent=2)
+            f.write("\n")
+        os.replace(tmp, out / "summary.json")
     return out

@@ -171,8 +171,9 @@ class Game:
                     a.alive = True
                     self._emit("respawn", agent=a.id, x=a.x, y=a.y)
             if a.alive:
-                a.cmd = commands.get(a.id, a.cmd)
-                self._emit("decision", agent=a.id, command=a.cmd)
+                if a.id in commands:
+                    a.cmd = commands[a.id]
+                    self._emit("decision", agent=a.id, command=a.cmd)
         moves = {}
         occupied = {(a.x, a.y): a.id for a in self.agents.values() if a.alive}
         for aid, a in self.agents.items():
@@ -190,8 +191,10 @@ class Game:
             for aid in ids:
                 if aid == winner:
                     a = self.agents[aid]
+                    old_x, old_y = a.x, a.y
                     old = self.zone_of(a.x, a.y)
                     a.x, a.y = pos
+                    self._emit("move", agent=aid, from_x=old_x, from_y=old_y, x=a.x, y=a.y)
                     new = self.zone_of(*pos)
                     if old != new:
                         self._emit(
@@ -225,7 +228,8 @@ class Game:
                 a.alive = False
                 a.respawn_in = self.cfg["combat"]["respawn_s"]
                 a.inv = {}
-                self._emit("death", agent=a.id, x=a.x, y=a.y)
+                a.cmd = {"command": "wait"}
+                self._emit("death", agent=a.id, x=a.x, y=a.y, items=dict(a.inv))
         mined_this_tick = set()
         for a in self.agents.values():
             if not a.alive:
@@ -265,12 +269,28 @@ class Game:
             elif a.cmd.get("command") == "pickup":
                 for drop in list(self.dropped):
                     if (drop["x"], drop["y"]) == (a.x, a.y):
-                        a.inv.update(drop["items"])
-                        self.dropped.remove(drop)
-                        self._emit("pickup", agent=a.id)
+                        room = self.cfg["combat"]["capacity"] - sum(a.inv.values())
+                        picked = {}
+                        for resource, count in list(drop["items"].items()):
+                            amount = min(room, count)
+                            if amount:
+                                a.inv[resource] = a.inv.get(resource, 0) + amount
+                                picked[resource] = amount
+                                room -= amount
+                                drop["items"][resource] -= amount
+                            if room <= 0:
+                                break
+                        drop["items"] = {
+                            key: value for key, value in drop["items"].items() if value > 0
+                        }
+                        if not drop["items"]:
+                            self.dropped.remove(drop)
+                        if picked:
+                            self._emit("pickup", agent=a.id, items=picked)
             h = self._home(a.team)
-            if h["min_x"] <= a.x <= h["max_x"]:
+            if h["min_x"] <= a.x <= h["max_x"] and a.hp < self.cfg["combat"]["health"]:
                 a.hp = self.cfg["combat"]["health"]
+                self._emit("tick_state", agent=a.id, healed_to=a.hp)
         for v in self.veins.values():
             if not v.ready and v.id not in mined_this_tick:
                 v.ready_in -= 1

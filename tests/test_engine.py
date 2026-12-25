@@ -16,10 +16,12 @@ def test_zone_and_mirror_symmetry():
 
 def test_deterministic_do_nothing():
     a, b = Game(CFG, 7), Game(CFG, 7)
+    events_a, events_b = [], []
     for _ in range(CFG.raw["match"]["duration_s"]):
-        a.step({})
-        b.step({})
+        events_a.extend(a.step({}))
+        events_b.extend(b.step({}))
     assert a.frames == b.frames
+    assert events_a == events_b
     assert a.scores["A"]["net"] == 0
     assert a.scores["B"]["net"] == 0
 
@@ -171,3 +173,84 @@ def test_attacks_do_not_damage_home_agents():
     b.hp = 1
     g.step({"A1": {"command": "attack", "target": "B1"}})
     assert b.hp == 1
+
+
+def test_diamond_mining_and_five_second_regrow():
+    g = Game(CFG, 44)
+    a = g.agents["A1"]
+    a.x, a.y = 12, 10
+    for _ in range(3):
+        g.step({"A1": {"command": "mine"}})
+    assert not a.inv
+    g.step({"A1": {"command": "mine"}})
+    assert a.inv == {"diamond": 1}
+    vein = next(v for v in g.veins.values() if v.res == "diamond" and (v.x, v.y) == (12, 10))
+    assert vein.ready_in == 5
+    for _ in range(4):
+        g.step({})
+        assert not vein.ready
+    g.step({})
+    assert vein.ready
+
+
+def test_iron_three_second_regrow():
+    g = Game(CFG, 45)
+    a = g.agents["A1"]
+    a.x, a.y = 6, 3
+    for _ in range(2):
+        g.step({"A1": {"command": "mine"}})
+    vein = next(v for v in g.veins.values() if v.res == "iron" and (v.x, v.y) == (6, 3))
+    assert a.inv == {"iron": 1} and vein.ready_in == 3
+    g.step({})
+    g.step()
+    assert not vein.ready
+    g.step()
+    assert vein.ready
+
+
+def test_central_agent_can_leave_after_close_and_be_attacked_inside():
+    g = Game(CFG, 46)
+    g.t = 119
+    a, b = g.agents["A1"], g.agents["B1"]
+    a.x, a.y = 15, 10
+    b.x, b.y = 16, 10
+    g.step({"A1": {"command": "wait"}, "B1": {"command": "attack", "target": "A1"}})
+    assert a.hp < CFG.raw["combat"]["health"]
+    g.t = 120
+    for _ in range(8):
+        g.step({"A1": {"command": "move", "x": 8, "y": 10}})
+    assert g.zone_of(a.x, a.y) == "A"
+
+
+def test_five_hand_computed_score_cases():
+    for penalty, gross, deaths in [(0, 0, 0), (0, 12, 2), (10, 20, 1), (30, 4, 2), (90, 15, 3)]:
+        cfg = dict(CFG.raw, penalty=penalty)
+        g = Game(cfg, penalty + gross + deaths)
+        g.scores["A"]["gross"] = gross
+        g.scores["A"]["deaths"] = deaths
+        g.step({})
+        assert g.scores["A"]["net"] == gross - penalty * deaths
+
+
+def test_frame_events_match_step_event_groups():
+    g = Game(CFG, 47)
+    for _ in range(6):
+        g.step({})
+    for frame in g.frames[1:]:
+        assert all(event["t"] == frame["t"] - 1 for event in frame["events"])
+
+
+def test_mirrored_commands_keep_mirrored_positions_and_equal_scores():
+    g = Game(CFG, 48)
+    g.t = 60
+    for _ in range(12):
+        commands = {}
+        for i in range(1, 4):
+            target_y = 7 + i
+            commands[f"A{i}"] = {"command": "move", "x": 10, "y": target_y}
+            commands[f"B{i}"] = {"command": "move", "x": 20, "y": target_y}
+        g.step(commands)
+        for i in range(1, 4):
+            a, b = g.agents[f"A{i}"], g.agents[f"B{i}"]
+            assert (g.mirror(a.x), a.y) == (b.x, b.y)
+    assert g.scores["A"] == g.scores["B"]

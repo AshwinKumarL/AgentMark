@@ -43,3 +43,6 @@ resources:
   diamond: {points: 15, mining_s: 4, regrow_s: 5, veins_central: [[12, 10], [18, 10]]}
 score:
   formula: gross - penalty_times_deaths
+
+policies:
+  zone_greedy_return_units: 5

@@ -36,13 +36,22 @@ def test_batch_resumes_completed_matches(tmp_path):
             },
             "resources": {"coal": {"points": 3, "mining_s": 2, "regrow_s": 2, "veins_a": [[3, 5]]}},
             "penalty": 0,
+            "team_a": "scripted",
+            "team_b": "scripted",
         },
     }
     first = run_batch(matrix)
     assert len(first) == 2
     second = run_batch(matrix)
     assert len(second) == 0
-    for seed in (1, 2):
+    incomplete = tmp_path / "resume" / "scripted" / "P0" / "seed_3"
+    incomplete.mkdir(parents=True)
+    (incomplete / "frames.jsonl").write_text("partial\n", encoding="utf-8")
+    matrix["seeds"] = [1, 2, 3]
+    third = run_batch(matrix)
+    assert len(third) == 1
+    assert (incomplete / "summary.json").exists()
+    for seed in (1, 2, 3):
         folder = tmp_path / "resume" / "scripted" / "P0" / f"seed_{seed}"
         assert {p.name for p in folder.iterdir()} >= {
             "config.yaml",

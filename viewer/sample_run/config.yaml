@@ -54,6 +54,8 @@ config:
     duration_s: 600
   model: scripted
   penalty: 0
+  policies:
+    zone_greedy_return_units: 4
   resources:
     coal:
       mining_s: 2
@@ -104,16 +106,19 @@ config:
         - 3
       - - 6
         - 17
+  run_root: C:\Users\Ashwin Kumar L\Desktop\Clg Projects\AgentMark\work\viewer_sample
   score:
     formula: gross - penalty_times_deaths
   seed: 1
-created_at: '2026-12-25T12:43:01.367907+00:00'
-git_commit: 063046b8530181e5010905c14d4eff0c3e3f63e6
+  team_a: zone_greedy
+  team_b: scripted
+created_at: '2026-12-25T13:38:16.951186+00:00'
+git_commit: 85f0203e9aded8b8cf2832db543c33725ec51166
 packages:
   anthropic: not-installed
   google-genai: not-installed
   hydra-core: not-installed
-  matplotlib: not-installed
+  matplotlib: 3.10.0
   numpy: 2.2.2
   openai: not-installed
   pandas: 2.2.3

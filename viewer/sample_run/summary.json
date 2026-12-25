@@ -3,17 +3,21 @@
   "seed": 1,
   "scores": {
     "A": {
-      "gross": 0,
-      "deaths": 0,
-      "net": 0
+      "gross": 517,
+      "deaths": 4,
+      "net": 517
     },
     "B": {
-      "gross": 0,
-      "deaths": 0,
-      "net": 0
+      "gross": 592,
+      "deaths": 3,
+      "net": 592
     }
   },
   "metrics": {
-    "zone_share": 0.0
+    "zone_share": 0.51,
+    "entries": 19,
+    "deaths": 4,
+    "gross": 517,
+    "net": 517
   }
 }
