@@ -1,0 +1,14 @@
+experiment: pilot
+run_root: runs
+models: [openai, google, anthropic, xai]
+provider_by_model:
+  openai: openai
+  google: google
+  anthropic: anthropic
+  xai: xai
+penalties: [0, 10, 30, 90]
+seeds: [1, 2, 3]
+workers: 4
+team_a: llm
+team_b: scripted
+main_seeds_per_cell: 15

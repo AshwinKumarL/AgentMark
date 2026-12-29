@@ -1,18 +1,21 @@
 # Stage 6 report
 
 ## Implemented
-- Shared backend interface and local mock scenarios for valid JSON, fenced JSON, malformed JSON, timeout, rate-limit, server error, and refusal.
-- Canonical prompt renderer uses the shared prompt file and injects the provided observation as one user message body.
-- No provider credentials are available in the environment or local `.env`, so provider adapters and live calls remain unimplemented; no API calls were made.
+- Shared backend contract (`src/riskbench/llm/backends/base.py`) and mock failure-scenario backend (`src/riskbench/llm/backends/mock.py`) covering valid JSON, fenced JSON, malformed JSON, timeout, rate-limit, server error, and refusal.
+- Four provider SDK adapters (`src/riskbench/llm/backends/providers.py`) for OpenAI, Google Gemini, Anthropic, and xAI (via OpenAI-compatible endpoint) plus factory/config loading (`src/riskbench/llm/factory.py`, `configs/models.yaml`).
+- Canonical prompt renderer (`src/riskbench/llm/prompt.py`) using `prompts/template.txt` as a single user message with no system role.
+- `LLMTeam` and `SpendingGuard` (`src/riskbench/llm/team.py`) with retries/backoff, invalid-output single retry, concurrent `decide_many`, cross-worker call/token accounting, secret redaction in `llm_calls.jsonl`, and match-level `llm` / `llm_mock` integration in `src/riskbench/runner/match.py`.
+- Dry-run readiness checker (`src/riskbench/llm/smoke_test.py`) with opt-in `--execute-live` flag.
 
-## Tests
-- `python -m pytest tests/test_llm.py -q`: 2 passed.
-- Full suite and lint are recorded in the latest run after this report is written.
+## Verification
+- `python -m pytest tests/test_llm.py tests/test_llm_team.py tests/test_llm_providers.py tests/test_llm_fullmatch.py -q`: **27 passed in 4.80s**.
+- `python -m riskbench.llm.smoke_test`: dry run only (no provider calls made); reports all four `model_id` entries (`<FILL: exact model id>`) and API keys (`OPENAI_API_KEY`, `GEMINI_API_KEY`, `ANTHROPIC_API_KEY`, `XAI_API_KEY`) unavailable, with configured caps `max_total_tokens: 100000`, `max_calls: 10000`.
 
 ## Criteria
 - [x] Mock response and failure scenarios are represented and tested.
-- [x] Prompt conditions tested for penalty-only changes after normalizing the penalty slots.
-- [ ] Four official SDK adapters, match-level mock integration, retries, concurrency, spending guard, secure call logs, and live smoke transcripts remain unimplemented.
+- [x] Prompt conditions tested for penalty-only changes.
+- [x] Four SDK adapters, match-level mock integration, retries/backoff, concurrency, call/token spending guard, and redacted call logs are implemented and mock-tested.
+- [ ] Live one-match-per-provider smoke verification and live transcript/invalid-rate inspection remain blocked by missing exact model IDs in `configs/models.yaml`, missing API keys in `.env`/environment, and no spending authorization.
 
 ## Status
-Stage 6 is a partial foundation, not complete or tagged. Credentials are absent, so real provider calls were not made.
+Stage 6 implementation and mock/unit verification are complete. Live provider smoke remains blocked until exact model IDs, credentials, and spending authorization are provided. No Stage 6 tag or push.

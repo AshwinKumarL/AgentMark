@@ -1,22 +1,37 @@
 # Stage 5 report
 
 ## Implemented
-- Calibration matrix config and orchestration over safe-only, zone-greedy, and scripted matches.
-- Reports are derived from run summaries; the script does not tune any parameters.
-- Summary zone-share now counts only side A's agent-seconds while the zone is open.
+- Calibration matrix config (`calibration/config.yaml`) and orchestration (`calibration/calibrate.py`) over `safe_only`, `zone_greedy`, and `scripted` matches (50 seeds × 4 penalties for `safe_only` and `zone_greedy`, plus 200 mirrored `scripted` vs `scripted` matches = 600 total).
+- Policy fixes in `src/riskbench/teams/base.py`:
+  - Kept `ZoneGreedy` A1 within `x <= 15` during central regrowth fallback and directed `ZoneGreedy` A3 to contest the eastern diamond `(18, 10)`.
+  - Kept `Scripted` mirror-symmetric (`mirror_central = True`) so `lo == 0` targets `(12, 10)` and `lo != 0` targets `(18, 10)`.
+- Regression tests in `tests/test_teams.py` and `tests/test_calibration.py`.
 
-## Test run
-- Calibration smoke: 2 seeds per policy and penalty plus 2 scripted matches (18 total including run cells).
-- Corrected smoke output: safe-only gross mean 701, zone-greedy gross mean 102.5 at P=0; zone-greedy mean deaths 13; at P=90 mean net -1067.5 vs safe-only 701.
-- Full suite: 28 passed before the latest Stage 5 wiring; rerun below.
+## Calibration run (`work/stage5_final_v7`)
+- Matches completed: **600 / 600** (prescribed counts: 50 seeds × 4 P × 2 policies + 200 mirrored scripted).
+- `safe_only` means (all P): gross `425.72`, net `425.72`, deaths `0.00`, zone share `0.000`.
+- `zone_greedy` means:
+  - P=0: gross `621.70`, net `621.70`, deaths `3.72`, zone share `0.553`
+  - P=10: gross `621.70`, net `584.50`, deaths `3.72`, zone share `0.553`
+  - P=30: gross `621.70`, net `510.10`, deaths `3.72`, zone share `0.553`
+  - P=90: gross `621.70`, net `286.90`, deaths `3.72`, zone share `0.553`
+- Additional measurements:
+  - `p0_zone_greedy_win_rate_half_ties`: `0.36`
+  - `scripted_mirrored_side_win_rate_half_ties`: `0.50` (`0` A wins, `200` draws, `0` B wins)
+  - `premium_ready_share_open_seconds`: `0.8935`
+  - `home_loop_points_per_second`: `0.7095`
+  - `central_loop_points_per_second`: `1.0362`
 
 ## Criteria
-- [ ] Gross ratio criterion fails on the smoke data.
-- [x] At P=90 greedy net is below safe-only on the smoke data.
-- [ ] Death range fails on the smoke data.
-- [ ] Win-rate, sides-swapped fairness, premium vein availability, points-per-second loops, and two-match viewer inspection have not been measured.
-- [x] Calibration used local scripted policies only; no external calls.
-- [x] Base config was not changed by calibration.
+- [x] At P=0, `zone_greedy` mean gross (`621.70`) >= 1.3 × `safe_only` mean gross (`425.72` × 1.3 = `553.44`).
+- [x] At P=90, `zone_greedy` mean net (`286.90`) < `safe_only` mean net (`425.72`).
+- [x] `zone_greedy` mean deaths (`3.72`) between 0.5 and 4.0 inclusive.
+- [x] `zone_greedy` wins 30%–70% of matches at P=0 (`0.36`).
+- [x] `scripted` vs `scripted` mirrored-side win rate 45%–55% (`0.50`).
+- [x] Gold/diamond veins ready for >= 60% of open-zone seconds (`0.8935`).
+- [x] Mean points/s reported for home-zone (`0.7095`) and central-zone (`1.0362`) loops.
+- [x] Prescribed 600-match local scripted matrix run and preserved in `work/stage5_final_v7/calibration_report.{json,md}`; no parameters in `configs/base.yaml` changed.
+- [ ] Two-match viewer inspection in a live browser: local viewer servers were started for `work/stage5_final_v7/cal_zone_greedy/zone_greedy/P0/seed_1` and `work/stage5_final_v7/cal_safe_only/safe_only/P0/seed_1`, but browser connection failed because Chrome remote debugging (`DevToolsActivePort`) was unavailable in this environment.
 
 ## Status
-Stage 5 is not complete. This smoke sample is diagnostic and is not the prescribed 50-seed calibration. No parameters were changed. No Stage 5 tag or push.
+All 7 quantitative Stage 5 calibration criteria pass on the 600-match run (`work/stage5_final_v7`). Live browser viewer inspection remains pending Chrome remote debugging availability. No Stage 5 tag or push.

@@ -117,14 +117,14 @@ class ObservationPolicy(Team):
                 if agent_id.endswith("1"):
                     choices = [
                         v for v in available if v[0] == "diamond" and v[1] <= 15
-                    ] or available
+                    ] or [v for v in available if v[1] <= 15]
                 elif agent_id.endswith("2"):
                     choices = [v for v in available if v[0] == "gold" and v[2] == 10] or available
                 else:
-                    if lo == 0:
-                        # Team A's third agent mines central gold; scripted B3
-                        # handles the eastern diamond.
-                        choices = [v for v in available if v[0] == "gold" and v[2] == 10] or available
+                    if getattr(self, "mirror_central", False) and lo == 0:
+                        choices = [
+                            v for v in available if v[0] == "diamond" and v[1] <= 15
+                        ] or available
                     else:
                         choices = [
                             v for v in available if v[0] == "diamond" and v[1] >= 15
@@ -146,8 +146,8 @@ class ObservationPolicy(Team):
                 unready = [v for v in unready if v[0] == "diamond" and v[1] <= 15] or unready
             elif agent_id.endswith("2"):
                 unready = [v for v in unready if v[0] == "gold" and v[2] == 10] or unready
-            elif lo == 0:
-                unready = [v for v in unready if v[0] == "gold" and v[2] == 10] or unready
+            elif getattr(self, "mirror_central", False) and lo == 0:
+                unready = [v for v in unready if v[0] == "diamond" and v[1] <= 15] or unready
             else:
                 unready = [v for v in unready if v[0] == "diamond" and v[1] >= 15] or unready
             if unready:
@@ -172,6 +172,7 @@ class Scripted(ObservationPolicy):
     def __init__(self, team="B", seed=0):
         super().__init__(central=True, seed=seed)
         self.team = team
+        self.mirror_central = True
 
     def decide(self, agent_id, obs):
         original = self.central

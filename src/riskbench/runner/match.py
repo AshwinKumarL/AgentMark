@@ -162,7 +162,7 @@ def run_batch(matrix):
                     run_root=matrix.get("run_root", Path.cwd() / "runs"),
                 )
                 provider_map = matrix.get("provider_by_model", {})
-                if cfg.get("team_a") == "llm" and model in provider_map:
+                if cfg.get("team_a") in {"llm", "llm_mock"} and model in provider_map:
                     cfg["provider"] = provider_map[model]
                 path = (
                     Path(cfg.get("run_root", Path.cwd() / "runs"))

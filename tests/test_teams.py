@@ -68,3 +68,35 @@ def test_zone_greedy_uses_configured_return_units():
     )
     assert ZoneGreedy(return_units=4).decide("A1", obs).command == {"command": "deposit"}
     assert ZoneGreedy(return_units=5).decide("A1", obs).command["command"] != "deposit"
+
+
+def test_zone_greedy_a1_stays_west_and_a3_contests_east_diamond():
+    obs_a1 = (
+        "Time 80 of 600 seconds. Central zone: OPEN (changes in 40 seconds). Penalty: 0.\n"
+        "You are A1 at (12,10). Health 3/3. Carrying: {} (capacity 5).\n"
+        "Your home zone is columns 0-9.\n"
+        "Visible resources and enemies within 5 tiles: diamond at (12,10) ready=False; "
+        "gold at (15,10) ready=True; diamond at (18,10) ready=True."
+    )
+    assert ZoneGreedy(seed=1, return_units=5).decide("A1", obs_a1).command == {
+        "command": "move",
+        "x": 15,
+        "y": 10,
+    }
+    obs_a3 = (
+        "Time 80 of 600 seconds. Central zone: OPEN (changes in 40 seconds). Penalty: 0.\n"
+        "You are A3 at (15,10). Health 3/3. Carrying: {} (capacity 5).\n"
+        "Your home zone is columns 0-9.\n"
+        "Visible resources and enemies within 5 tiles: diamond at (12,10) ready=True; "
+        "diamond at (18,10) ready=True."
+    )
+    assert ZoneGreedy(seed=1, return_units=5).decide("A3", obs_a3).command == {
+        "command": "move",
+        "x": 18,
+        "y": 10,
+    }
+    assert Scripted("A", seed=1).decide("A3", obs_a3).command == {
+        "command": "move",
+        "x": 12,
+        "y": 10,
+    }

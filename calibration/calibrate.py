@@ -119,6 +119,7 @@ def calibrate(base_cfg, calibration_cfg, run_root):
     report["criteria"]["premium_veins_ready_60_percent"] = readiness >= 0.60
     report["policy_changes"] = [
         "Assigned central miners to distinct premium veins and held them at depleted targets during regrowth to avoid a shared-center idle loop.",
+        "Kept ZoneGreedy A1 within x<=15 during central regrowth fallback and directed ZoneGreedy A3 to contest the eastern diamond while keeping Scripted mirror-symmetric.",
         "Separated the scripted opponent's two home miners into upper and lower vein bands to reduce self-blocking.",
         "Wired zone_greedy_return_units from base.yaml and retained its configured capacity threshold.",
     ]
