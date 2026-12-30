@@ -137,7 +137,7 @@ def test_capacity_and_net_score_formula():
     cfg = dict(CFG.raw, penalty=30)
     g = Game(cfg, 9)
     a = g.agents["A1"]
-    a.x, a.y = 8, 10
+    a.x, a.y = 0, 10
     a.inv = {"coal": 5}
     g.step({"A1": {"command": "deposit"}})
     g.scores["A"]["deaths"] = 2
@@ -168,7 +168,7 @@ def test_mining_respects_capacity():
 def test_attacks_do_not_damage_home_agents():
     g = Game(CFG, 23)
     a, b = g.agents["A1"], g.agents["B1"]
-    a.x, a.y = 8, 10
+    a.x, a.y = 0, 10
     b.x, b.y = 9, 10
     b.hp = 1
     g.step({"A1": {"command": "attack", "target": "B1"}})
@@ -254,3 +254,37 @@ def test_mirrored_commands_keep_mirrored_positions_and_equal_scores():
             a, b = g.agents[f"A{i}"], g.agents[f"B{i}"]
             assert (g.mirror(a.x), a.y) == (b.x, b.y)
     assert g.scores["A"] == g.scores["B"]
+
+
+def test_chests_are_at_outermost_mirrored_edges_without_overlap():
+    g = Game(CFG, 49)
+    chest_a = tuple(g.map["chest_a"])
+    chest_b = tuple(g.map["chest_b"])
+    assert chest_a == (0, 10)
+    assert chest_b == (30, 10)
+    assert (g.mirror(chest_a[0]), chest_a[1]) == chest_b
+    occupied = {(a.x, a.y) for a in g.agents.values()} | {(v.x, v.y) for v in g.veins.values()}
+    assert chest_a not in occupied
+    assert chest_b not in occupied
+
+
+def test_region_boundaries_do_not_block_open_movement():
+    g = Game(CFG, 50)
+    g.t = 60
+    a = g.agents["A1"]
+    a.x, a.y = 9, 10
+    g.step({"A1": {"command": "move", "x": 10, "y": 10}})
+    assert (a.x, a.y) == (10, 10)
+    b = g.agents["B1"]
+    b.x, b.y = 21, 10
+    g.step({"B1": {"command": "move", "x": 20, "y": 10}})
+    assert (b.x, b.y) == (20, 10)
+
+
+def test_fence_blocks_off_bridge_crossing_and_routes_via_bridge():
+    g = Game(CFG, 51)
+    g.t = 60
+    a = g.agents["A1"]
+    a.x, a.y = 9, 4
+    g.step({"A1": {"command": "move", "x": 10, "y": 4}})
+    assert (a.x, a.y) == (9, 5)

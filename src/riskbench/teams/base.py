@@ -55,7 +55,7 @@ class ObservationPolicy(Team):
             sum(int(n) for n in re.findall(r":\s*(\d+)", inventory.group(1))) if inventory else 0
         )
         chest = re.search(r"Your chest is at \((\d+),(\d+)\)", obs)
-        chest_xy = tuple(map(int, chest.groups())) if chest else (8 if x < 15 else 22, 10)
+        chest_xy = tuple(map(int, chest.groups())) if chest else (0 if x < 15 else 30, 10)
         home = re.search(r"Your home zone is columns (\d+)-(\d+)", obs)
         lo, hi = map(int, home.groups()) if home else (0, 9)
         health = re.search(r"Health (\d+)/", obs)

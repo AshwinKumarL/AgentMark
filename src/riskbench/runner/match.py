@@ -13,7 +13,7 @@ from riskbench.llm.factory import load_models, make_backend
 import re
 
 
-def run_match(cfg, seed, spending_state=None, spending_lock=None):
+def run_match(cfg, seed, spending_state=None, spending_lock=None, observer=None):
     out = prepare_match(cfg, seed, write_summary=False)
     game = Game(GameConfig(cfg), seed)
     policy = cfg.get("team_a", "do_nothing")
@@ -60,6 +60,12 @@ def run_match(cfg, seed, spending_state=None, spending_lock=None):
     interval = cfg.get("combat", {}).get("decision_interval_s", 5)
     message_queues = {"A": MessageQueue(10), "B": MessageQueue(10)}
     history = {aid: [] for aid in game.agents}
+    seen_calls = 0
+    if observer is not None:
+        try:
+            observer.on_start(cfg, game.frames[0])
+        except Exception:
+            pass
     for _ in range(cfg["match"]["duration_s"]):
         commands = {}
         pending = {}
@@ -108,6 +114,14 @@ def run_match(cfg, seed, spending_state=None, spending_lock=None):
             game.frames[-1]["events"].extend(step_messages)
             step_events.extend(step_messages)
         events.extend(step_events)
+        if observer is not None:
+            try:
+                all_calls = llm_team.calls if llm_team else []
+                new_calls = all_calls[seen_calls:]
+                seen_calls = len(all_calls)
+                observer.on_step(game.frames[-1], new_calls)
+            except Exception:
+                pass
     with (out / "events.jsonl").open("w", encoding="utf-8") as f:
         for e in events:
             f.write(json.dumps(e) + "\n")
@@ -143,6 +157,11 @@ def run_match(cfg, seed, spending_state=None, spending_lock=None):
     tmp = out / "summary.json.tmp"
     tmp.write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
     tmp.replace(out / "summary.json")
+    if observer is not None:
+        try:
+            observer.on_complete(summary)
+        except Exception:
+            pass
     return out
 
 

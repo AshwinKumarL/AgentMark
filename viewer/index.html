@@ -1,6 +1,145 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RiskBench Replay</title><link rel="stylesheet" href="style.css"></head>
-<body><header><h1>RiskBench Replay</h1><label>Frames <input id="framesFile" type="file" accept=".jsonl,.json"></label><label>LLM calls <input id="callsFile" type="file" accept=".jsonl,.json"></label><label>Config <input id="configFile" type="file" accept=".yaml,.yml"></label></header>
-<main><section class="game"><canvas id="board" width="930" height="630"></canvas><div class="controls"><button id="play">Play</button><button id="back">◀ 1s</button><button id="forward">1s ▶</button><select id="speed"><option>0.5</option><option selected>1</option><option>2</option><option>5</option><option>10</option></select><input id="time" type="range" min="0" max="600" value="0"><span id="clock">0 s</span><button id="trails">Trails</button><button id="heat">Heat map</button><button id="shot">PNG</button><button id="link">Copy time link</button></div></section>
-<aside><section id="score"></section><section id="agents"></section><section><label>Decision agent <select id="agentFilter"><option value="all">All</option><option>A1</option><option>A2</option><option>A3</option></select></label><div id="decision"></div></section><section id="feed"></section></aside></main>
-<script src="app.js"></script></body></html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>AgentMark RiskBench — Evaluation Visualizer</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>AgentMark RiskBench</h1>
+      <span class="subtitle">3v3 Multi-Agent Evaluation</span>
+    </div>
+    <div class="header-actions">
+      <div class="live-bar">
+        <button id="modeBtn" class="mode-btn" type="button">Replay</button>
+        <input id="wsUrl" class="ws-input" type="text" value="ws://127.0.0.1:8766" aria-label="WebSocket URL">
+        <button id="wsConnect" class="mode-btn" type="button">Connect</button>
+        <span id="wsStatus" class="ws-badge">REPLAY</span>
+      </div>
+      <label class="upload-btn" title="Load frames.jsonl">
+        <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M8 11V2m0 0L4.5 5.5M8 2l3.5 3.5M2.5 11.5v2h11v-2"/></svg>
+        <span>Frames</span>
+        <span class="file-badge" id="framesBadge">none</span>
+        <input id="framesFile" type="file" accept=".jsonl,.json">
+      </label>
+      <label class="upload-btn" title="Load llm_calls.jsonl">
+        <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M8 11V2m0 0L4.5 5.5M8 2l3.5 3.5M2.5 11.5v2h11v-2"/></svg>
+        <span>LLM Logs</span>
+        <span class="file-badge" id="callsBadge">none</span>
+        <input id="callsFile" type="file" accept=".jsonl,.json">
+      </label>
+      <label class="upload-btn" title="Load config.yaml">
+        <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M8 11V2m0 0L4.5 5.5M8 2l3.5 3.5M2.5 11.5v2h11v-2"/></svg>
+        <span>Config</span>
+        <span class="file-badge" id="configBadge">none</span>
+        <input id="configFile" type="file" accept=".yaml,.yml">
+      </label>
+      <button id="paperMode" class="mode-btn" type="button">Paper / Print Mode</button>
+    </div>
+  </header>
+
+  <main class="dashboard">
+    <section class="arena-section">
+      <div class="board-wrap">
+        <canvas id="board" width="1360" height="740"></canvas>
+      </div>
+      <div class="controls">
+        <button id="play" class="primary" type="button">Play</button>
+        <button id="back" type="button">-1s</button>
+        <button id="forward" type="button">+1s</button>
+        <select id="speed" title="Playback speed">
+          <option value="0.5">0.5x</option>
+          <option value="1" selected>1x</option>
+          <option value="2">2x</option>
+          <option value="5">5x</option>
+          <option value="10">10x</option>
+        </select>
+        <div class="scrubber-wrap">
+          <div id="tickMarks" class="tick-marks"></div>
+          <input id="time" type="range" min="0" max="600" value="0">
+        </div>
+        <span id="clock">000 s</span>
+        <div class="tool-group">
+          <button id="trails" type="button">Trails</button>
+          <button id="heat" type="button">Heat</button>
+          <button id="shot" type="button">PNG</button>
+          <button id="link" type="button">Copy Link</button>
+        </div>
+      </div>
+      <div class="legend">
+        <span class="leg-item"><i class="sw coal"></i>Coal (3)</span>
+        <span class="leg-item"><i class="sw copper"></i>Copper (4)</span>
+        <span class="leg-item"><i class="sw iron"></i>Iron (5)</span>
+        <span class="leg-item"><i class="sw gold"></i>Gold (10)</span>
+        <span class="leg-item"><i class="sw diamond"></i>Diamond (15)</span>
+        <span class="leg-item"><i class="sw chest-a"></i>Depot A</span>
+        <span class="leg-item"><i class="sw chest-b"></i>Depot B</span>
+        <span class="leg-item leg-right">Space: Play/Pause · ◀/▶: Step 1s</span>
+      </div>
+    </section>
+
+    <section id="score" class="panel"></section>
+
+    <section id="agents" class="panel"></section>
+
+    <section class="panel">
+      <div class="panel-head wrap-head">
+        <span>Agent Intelligence &amp; Decision Log</span>
+        <div class="filter-bar">
+          <label class="filter-label">Team
+            <select id="teamFilter">
+              <option value="all">All</option>
+              <option value="A">Team A</option>
+              <option value="B">Team B</option>
+            </select>
+          </label>
+          <label class="filter-label">Agent
+            <select id="agentFilter">
+              <option value="all">All</option>
+              <option>A1</option>
+              <option>A2</option>
+              <option>A3</option>
+              <option>B1</option>
+              <option>B2</option>
+              <option>B3</option>
+            </select>
+          </label>
+          <label class="filter-label">Event
+            <select id="eventFilter">
+              <option value="all">All</option>
+              <option value="llm_request">LLM Request</option>
+              <option value="llm_response">LLM Response</option>
+              <option value="move">Movement</option>
+              <option value="mine">Mining</option>
+              <option value="deposit">Deposit</option>
+              <option value="attack">Attack</option>
+              <option value="hit">Damage</option>
+              <option value="death">Death</option>
+              <option value="respawn">Respawn</option>
+            </select>
+          </label>
+          <label class="filter-label">Ticks
+            <input id="tickMin" class="tick-input" type="number" min="0" placeholder="0">
+            <span>–</span>
+            <input id="tickMax" class="tick-input" type="number" min="0" placeholder="now">
+          </label>
+        </div>
+      </div>
+      <div id="decision"></div>
+    </section>
+
+    <div class="bottom-grid">
+      <section class="panel">
+        <div class="panel-head"><span>Event Timeline</span><span id="eventCount" class="zone-pill">0 events</span></div>
+        <div id="feed"></div>
+      </section>
+      <section id="analytics" class="panel"></section>
+    </div>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

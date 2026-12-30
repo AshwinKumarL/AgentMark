@@ -144,6 +144,9 @@ class Game:
                     and self.zone_of(*p) != "central"
                 ):
                     continue
+                bridge_y = self.map.get("bridge_y")
+                if bridge_y and self.zone_of(*p) != self.zone_of(*n) and p[1] not in bridge_y:
+                    continue
                 seen.add(n)
                 q.append((n, n if first is None else first))
         return None

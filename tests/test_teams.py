@@ -63,7 +63,7 @@ def test_zone_greedy_waits_at_assigned_premium_vein_during_regrowth():
 def test_zone_greedy_uses_configured_return_units():
     obs = (
         "Time 80 of 600 seconds. Central zone: OPEN (changes in 40 seconds). Penalty: 0.\n"
-        "You are A1 at (8,10). Health 3/3. Carrying: {coal: 4} (capacity 5).\n"
+        "You are A1 at (0,10). Health 3/3. Carrying: {coal: 4} (capacity 5).\n"
         "Visible resources and enemies within 5 tiles: ."
     )
     assert ZoneGreedy(return_units=4).decide("A1", obs).command == {"command": "deposit"}

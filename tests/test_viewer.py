@@ -9,4 +9,6 @@ def test_viewer_is_local_and_has_controls():
     for control in ("play", "back", "forward", "speed", "time", "trails", "heat", "shot", "link"):
         assert f'id="{control}"' in html
     assert "canvas.toDataURL" in js
+    assert "drawFenceBoundary" in js
+    assert "parseChest" in js
     assert (root / "sample_run" / "frames.jsonl").exists()
