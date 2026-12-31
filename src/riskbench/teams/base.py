@@ -203,12 +203,21 @@ class ZoneGreedy(ObservationPolicy):
 
     def decide(self, agent_id, obs):
         original = self.central
+        original_return_on_warning = self.return_on_warning
+        original_return_units = self.return_units
         self.central = not agent_id.endswith("2")
         self.home_priority = agent_id.endswith("2")
+        if agent_id.endswith("3"):
+            carrying = re.search(r"Carrying:\s*(\{[^}]*\})", obs)
+            bag_count = sum(int(n) for n in re.findall(r":\s*(\d+)", carrying.group(1))) if carrying else 0
+            self.return_on_warning = bag_count >= 2
+            self.return_units = min(original_return_units, 4)
         try:
             return super().decide(agent_id, obs)
         finally:
             self.central = original
+            self.return_on_warning = original_return_on_warning
+            self.return_units = original_return_units
 
 
 class ReactiveFixture(ObservationPolicy):

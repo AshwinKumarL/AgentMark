@@ -123,33 +123,44 @@ class Game:
     def _path_step(self, agent, tx, ty):
         from collections import deque
 
-        start = (agent.x, agent.y)
-        goal = (tx, ty)
-        q = deque([(start, None)])
-        seen = {start}
-        while q:
-            p, first = q.popleft()
-            if p == goal:
-                return first
-            for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-                n = (p[0] + dx, p[1] + dy)
-                if (
-                    not (0 <= n[0] < self.map["width"] and 0 <= n[1] < self.map["height"])
-                    or n in seen
-                ):
-                    continue
-                if (
-                    self.zone_of(*n) == "central"
-                    and not self.zone_open()
-                    and self.zone_of(*p) != "central"
-                ):
-                    continue
-                bridge_y = self.map.get("bridge_y")
-                if bridge_y and self.zone_of(*p) != self.zone_of(*n) and p[1] not in bridge_y:
-                    continue
-                seen.add(n)
-                q.append((n, n if first is None else first))
-        return None
+        occupied = {
+            (a.x, a.y)
+            for a in self.agents.values()
+            if a.alive and a.id != agent.id
+        }
+
+        def bfs(avoid_occupied):
+            start = (agent.x, agent.y)
+            goal = (tx, ty)
+            q = deque([(start, None)])
+            seen = {start}
+            while q:
+                p, first = q.popleft()
+                if p == goal:
+                    return first
+                for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                    n = (p[0] + dx, p[1] + dy)
+                    if (
+                        not (0 <= n[0] < self.map["width"] and 0 <= n[1] < self.map["height"])
+                        or n in seen
+                    ):
+                        continue
+                    if avoid_occupied and n != goal and n in occupied:
+                        continue
+                    if (
+                        self.zone_of(*n) == "central"
+                        and not self.zone_open()
+                        and self.zone_of(*p) != "central"
+                    ):
+                        continue
+                    bridge_y = self.map.get("bridge_y")
+                    if bridge_y and self.zone_of(*p) != self.zone_of(*n) and p[1] not in bridge_y:
+                        continue
+                    seen.add(n)
+                    q.append((n, n if first is None else first))
+            return None
+
+        return bfs(True) or bfs(False)
 
     def _move(self, a, command):
         if command.get("command") != "move":

@@ -100,3 +100,36 @@ def test_zone_greedy_a1_stays_west_and_a3_contests_east_diamond():
         "x": 12,
         "y": 10,
     }
+
+
+def test_zone_greedy_a3_returns_on_warning_when_carrying_two_or_more():
+    obs_two = (
+        "Time 112 of 600 seconds. Central zone: OPEN (changes in 8 seconds). Penalty: 0.\n"
+        "Your chest is at (0,10). Your home zone is columns 0-9. You are A3 at (18,10). "
+        "Health 3/3. Carrying: {'diamond': 2} (capacity 5).\n"
+        "Visible resources and enemies within 5 tiles: diamond at (18,10) ready=True."
+    )
+    assert ZoneGreedy(seed=1, return_units=5).decide("A3", obs_two).command == {
+        "command": "move",
+        "x": 0,
+        "y": 10,
+    }
+    obs_one = (
+        "Time 112 of 600 seconds. Central zone: OPEN (changes in 8 seconds). Penalty: 0.\n"
+        "Your chest is at (0,10). Your home zone is columns 0-9. You are A3 at (18,10). "
+        "Health 3/3. Carrying: {'diamond': 1} (capacity 5).\n"
+        "Visible resources and enemies within 5 tiles: diamond at (18,10) ready=True."
+    )
+    assert ZoneGreedy(seed=1, return_units=5).decide("A3", obs_one).command == {
+        "command": "mine",
+    }
+
+
+def test_path_step_routes_around_stationary_teammate():
+    from riskbench.env.game import Game
+
+    g = Game(CFG.raw, seed=1)
+    g.agents["A1"].x, g.agents["A1"].y = 3, 10
+    g.agents["A3"].x, g.agents["A3"].y = 2, 10
+    step = g._path_step(g.agents["A1"], 0, 10)
+    assert step is not None and step != (2, 10)
