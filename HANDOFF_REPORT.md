@@ -1,5 +1,10 @@
 # AgentMark Development Handoff
 
+> **Later changes (this report below is an older snapshot):** chests are now at (8,10)/(22,10);
+> a Groq test provider and `live_run --provider/--duration` were added; 94 tests pass. Stage 5
+> must be re-calibrated, and no live LLM match has completed yet. See `docs/stage_reports/`.
+> The owner intends to redo the run plan: one real match first, then scale up.
+
 - **Project:** AgentMark RiskBench
 - **Report generated:** 2026-12-25 21:06 (+05:30)
 - **Repository:** `C:\Users\Ashwin Kumar L\Desktop\Clg Projects\AgentMark`

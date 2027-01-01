@@ -127,3 +127,49 @@ class XAIBackend(OpenAIBackend):
         self.client = OpenAI(
             api_key=api_key, base_url="https://api.x.ai/v1", max_retries=0, timeout=60
         )
+
+
+class GroqBackend(Backend):
+    """Groq's OpenAI-compatible endpoint. Waits out short rate limits."""
+
+    def __init__(self, api_key):
+        from openai import OpenAI
+
+        if not api_key:
+            raise ValueError("GROQ_API_KEY is not configured")
+        self.secret = api_key
+        self.client = OpenAI(
+            api_key=api_key, base_url="https://api.groq.com/openai/v1", max_retries=0, timeout=60
+        )
+
+    def complete(self, prompt, settings):
+        deadline = time.monotonic() + 300
+        while True:
+            start = time.perf_counter()
+            try:
+                response = self.client.chat.completions.create(
+                    model=settings["model_id"],
+                    messages=[{"role": "user", "content": prompt}],
+                    max_completion_tokens=settings.get("max_tokens", 200),
+                    temperature=settings.get("temperature", 0.3),
+                    extra_body={"reasoning_effort": "low"},
+                )
+                break
+            except Exception as exc:
+                error = _error(exc)
+                if not isinstance(error, RateLimitError):
+                    raise error from exc
+                headers = getattr(getattr(exc, "response", None), "headers", {})
+                wait = float(headers.get("retry-after") or 5)
+                if time.monotonic() + wait > deadline:
+                    raise error from exc
+                time.sleep(wait + 0.5)
+        choice = response.choices[0]
+        usage = response.usage
+        return {
+            "text": choice.message.content or "",
+            "finish_reason": choice.finish_reason,
+            "tokens_in": usage.prompt_tokens if usage else 0,
+            "tokens_out": usage.completion_tokens if usage else 0,
+            "latency_s": time.perf_counter() - start,
+        }

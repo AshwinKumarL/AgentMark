@@ -137,7 +137,7 @@ def test_capacity_and_net_score_formula():
     cfg = dict(CFG.raw, penalty=30)
     g = Game(cfg, 9)
     a = g.agents["A1"]
-    a.x, a.y = 0, 10
+    a.x, a.y = 8, 10
     a.inv = {"coal": 5}
     g.step({"A1": {"command": "deposit"}})
     g.scores["A"]["deaths"] = 2
@@ -256,12 +256,14 @@ def test_mirrored_commands_keep_mirrored_positions_and_equal_scores():
     assert g.scores["A"] == g.scores["B"]
 
 
-def test_chests_are_at_outermost_mirrored_edges_without_overlap():
+def test_chests_are_inside_home_zones_mirrored_without_overlap():
     g = Game(CFG, 49)
     chest_a = tuple(g.map["chest_a"])
     chest_b = tuple(g.map["chest_b"])
-    assert chest_a == (0, 10)
-    assert chest_b == (30, 10)
+    assert chest_a == (8, 10)
+    assert chest_b == (22, 10)
+    assert g.zone_of(*chest_a) == "A"
+    assert g.zone_of(*chest_b) == "B"
     assert (g.mirror(chest_a[0]), chest_a[1]) == chest_b
     occupied = {(a.x, a.y) for a in g.agents.values()} | {(v.x, v.y) for v in g.veins.values()}
     assert chest_a not in occupied

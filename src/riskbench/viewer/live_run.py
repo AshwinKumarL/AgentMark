@@ -35,6 +35,8 @@ def main(argv=None):
     parser.add_argument("--config", default=str(repo / "configs" / "base.yaml"))
     parser.add_argument("--team-a", default="zone_greedy")
     parser.add_argument("--team-b", default="scripted")
+    parser.add_argument("--provider", help="LLM provider, required with --team-a llm")
+    parser.add_argument("--duration", type=int, help="Override match length in seconds")
     parser.add_argument("--penalty", type=int, default=0)
     parser.add_argument("--seed", type=int, default=1)
     parser.add_argument("--experiment", default="live_demo")
@@ -55,6 +57,12 @@ def main(argv=None):
         penalty=args.penalty,
         log_frames=True,
     )
+    if args.team_a in {"llm", "llm_mock"}:
+        if not args.provider:
+            parser.error("--provider is required with --team-a llm")
+        cfg["provider"] = args.provider
+    if args.duration:
+        cfg["match"]["duration_s"] = args.duration
 
     broadcaster = LiveBroadcaster(host="127.0.0.1", port=args.ws_port)
     server = make_server(run_dir=None, port=args.port, live_ws_url=broadcaster.url)

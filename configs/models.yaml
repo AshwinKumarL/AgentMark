@@ -19,6 +19,11 @@ providers:
     max_tokens: 200
     temperature: 0.3
     reasoning: lowest
+  groq:
+    model_id: "openai/gpt-oss-20b"
+    max_tokens: 200
+    temperature: 0.3
+    reasoning: low
 limits:
   max_total_tokens: 100000
   max_calls: 10000

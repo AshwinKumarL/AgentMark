@@ -19,3 +19,14 @@
 
 ## Status
 Stage 6 implementation and mock/unit verification are complete. Live provider smoke remains blocked until exact model IDs, credentials, and spending authorization are provided. No Stage 6 tag or push.
+
+## Update: Groq test provider and first live calls
+- Added `GroqBackend` (`openai/gpt-oss-20b`, low reasoning effort, waits out short rate limits)
+  and a `--provider` / `--duration` option on `riskbench.viewer.live_run`.
+- A 120 s live match (P=30, seed 1) made 26 logged calls: 25 valid, 1 `bad_json` (the model wrote
+  a stray quote). It stopped after at least 40 game seconds without writing a summary; the cause is
+  unknown. Replaying the saved replies showed no engine error up to where they ran out.
+- No live match has completed. The live criterion is still open.
+- Found: `llm_calls.jsonl` records `time` as 0, because `LLMTeam.decide` expects a dict
+  observation and receives a string.
+- `smoke_test.readiness` now also requires the Groq entry, which affects the pilot gate.
