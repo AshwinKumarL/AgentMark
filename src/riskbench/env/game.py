@@ -38,6 +38,12 @@ class Vein:
     ready_in: int = 0
 
 
+def team_penalty(cfg, team):
+    """Points a team loses per death. Configs without penalty_teams charge both teams."""
+    charged = cfg.get("score", {}).get("penalty_teams", ["A", "B"])
+    return cfg.get("penalty", 0) if team in charged else 0
+
+
 @dataclass
 class GameConfig:
     raw: dict
@@ -313,7 +319,7 @@ class Game:
                     self._emit("tick_state", vein=v.id, ready=True)
         for team in ("A", "B"):
             s = self.scores[team]
-            s["net"] = s["gross"] - self.penalty * s["deaths"]
+            s["net"] = s["gross"] - team_penalty(self.cfg, team) * s["deaths"]
         self.t += 1
         self.frames.append(self.snapshot())
         return list(self.events)

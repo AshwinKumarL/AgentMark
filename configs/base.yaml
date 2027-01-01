@@ -1,6 +1,7 @@
 experiment: setup
 model: mock
 penalty: 0
+communication: true  # false = messaging-off arm (team A only)
 seed: 1
 log_frames: true
 match:
@@ -21,8 +22,8 @@ map:
   zone_open_s: 60
   warning_s: 10
   spawns_a: [[1, 9], [1, 10], [1, 11]]
-  chest_a: [8, 10]
-  chest_b: [22, 10]
+  chest_a: [0, 10]
+  chest_b: [30, 10]
   bridge_y: [9, 10, 11]
 combat:
   health: 3
@@ -44,6 +45,7 @@ resources:
   diamond: {points: 15, mining_s: 4, regrow_s: 5, veins_central: [[12, 10], [18, 10]]}
 score:
   formula: gross - penalty_times_deaths
+  penalty_teams: [A]  # only the LLM team pays P, so enemy deaths have no score value
 
 policies:
   zone_greedy_return_units: 5

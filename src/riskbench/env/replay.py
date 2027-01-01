@@ -1,6 +1,8 @@
 from __future__ import annotations
 from copy import deepcopy
 
+from riskbench.env.game import team_penalty
+
 
 def replay_agents(initial_frame, events, target_t, cfg):
     """Rebuild agent/score/vein/drop state from an initial frame and events."""
@@ -55,5 +57,5 @@ def replay_agents(initial_frame, events, target_t, cfg):
             vein["ready"] = True
             vein["ready_in"] = 0
     for team, score in frame["scores"].items():
-        score["net"] = score["gross"] - cfg.get("penalty", 0) * score["deaths"]
+        score["net"] = score["gross"] - team_penalty(cfg, team) * score["deaths"]
     return frame

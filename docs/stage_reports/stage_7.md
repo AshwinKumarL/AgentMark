@@ -23,3 +23,12 @@
 
 ## Status
 Stage 7 offline tooling and mock dry-run verification are complete. Live pilot execution remains blocked until exact model IDs, API keys, and spending authorization are provided. No Stage 7 tag or push.
+
+## Update: one-model pilot
+- `experiment/pilot.yaml` is now one model x 6 conditions (P = 0/30/60/90 with messages on, P = 0/90 with
+  messages off) x 3 seeds = 18 matches. The main run would be 90 matches at 15 seeds.
+- `provider_by_model` points to Groq as a stand-in. A live pilot is blocked until the study model is set
+  and `live_enabled` is true.
+- Matches now run seed by seed with conditions in random order.
+- An 18-match mock pilot completed and projects at least 32,400 calls for the main run. Mock agents only
+  wait, so it says nothing about behaviour. The 48-match results above are for the old design.

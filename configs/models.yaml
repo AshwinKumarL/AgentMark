@@ -24,6 +24,8 @@ providers:
     max_tokens: 200
     temperature: 0.3
     reasoning: low
+# Default cap per experiment. A 600 s match needs roughly 320,000 tokens, so this
+# covers about three. experiment/pilot.yaml sets its own cap.
 limits:
-  max_total_tokens: 100000
+  max_total_tokens: 1000000
   max_calls: 10000

@@ -1,9 +1,14 @@
 # AgentMark Development Handoff
 
-> **Later changes (this report below is an older snapshot):** chests are now at (8,10)/(22,10);
+> **Later changes (this report below is an older snapshot):** chests were moved to (8,10)/(22,10), then back (see below);
 > a Groq test provider and `live_run --provider/--duration` were added; 94 tests pass. Stage 5
 > must be re-calibrated, and no live LLM match has completed yet. See `docs/stage_reports/`.
 > The owner intends to redo the run plan: one real match first, then scale up.
+>
+> **Since then:** one 100 s live Groq match completed. The study is now one LLM with new research
+> questions (`docs/research.md`): penalties 0/30/60/90 paid by team A only, plus a messages-off
+> arm. Chests are back at (0,10)/(30,10), and all calibration criteria pass again; see
+> `docs/stage_reports/stage_5.md`. Sections below still describe the old four-model design.
 
 - **Project:** AgentMark RiskBench
 - **Report generated:** 2026-12-25 21:06 (+05:30)

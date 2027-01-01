@@ -19,6 +19,9 @@ python -c "import yaml; from pathlib import Path; from riskbench.runner.match im
 # Live LLM match through Groq (needs GROQ_API_KEY in .env)
 python -m riskbench.viewer.live_run --team-a llm --provider groq --duration 100 --penalty 30
 
+# Same match with messages between agents turned off
+python -m riskbench.viewer.live_run --team-a llm --provider groq --duration 100 --penalty 30 --no-communication
+
 # Launch the interactive browser replay viewer on any match folder
 python -m riskbench.viewer.serve work\demo\zone_greedy\P0\seed_1 --port 8765
 ```
@@ -28,7 +31,7 @@ python -m riskbench.viewer.serve work\demo\zone_greedy\P0\seed_1 --port 8765
 ## 2. Run the Tests & Lint
 
 ```powershell
-# Full test suite (94 tests)
+# Full test suite
 python -m pytest -q
 
 # Linter
@@ -55,6 +58,11 @@ python -m riskbench.llm.smoke_test
 python -m riskbench.llm.smoke_test --execute-live
 ```
 
+```powershell
+# Comprehension check: does the model understand the penalty? (dry run; add --execute-live for real calls)
+python -m riskbench.llm.comprehension --provider groq
+```
+
 ---
 
 ## 4. Run the Entire Project Pipelines
@@ -66,12 +74,16 @@ python -m riskbench.analysis.synthetic --output results/stage4_v6 --seeds 30
 # Stage 5: Run full 600-match calibration (safe_only, zone_greedy, mirrored scripted)
 python calibration/calibrate.py
 
-# Stage 7 (Mock): Run 48-match mock pilot + main-experiment cost/token projection
+# Stage 7 (Mock): Run 18-match mock pilot + main-experiment cost/token projection
 python experiment/pilot_report.py --mock --run-root work/stage7_mock_pilot --output-dir work/stage7_mock_pilot_report
 
-# Stage 7 (Live): Run 48-match live pilot (requires keys, model IDs, and raised limits in configs/models.yaml)
+# Stage 7 (Live): Run 18-match live pilot (requires a key, live_enabled: true in experiment/pilot.yaml,
+# and raised limits in configs/models.yaml)
 python experiment/pilot_report.py
 
 # Build CSV metrics table from any run folder
 python -m riskbench.analysis.build_table runs/pilot results/pilot_table.csv
+
+# Answer RQ1-RQ3 from LLM runs and calibration baselines
+python -m riskbench.analysis.research runs/pilot runs/calibration results/research.json
 ```

@@ -26,13 +26,15 @@ from riskbench.analysis.tests import (
 )
 from riskbench.runner.match import run_match
 
+PENALTIES = (0, 30, 60, 90)
+
 
 def generate_synthetic(base_config, output_root, seeds=30, workers=4):
     """Run the Stage 4 policy matrix and persist a compact metrics table."""
     output_root = Path(output_root)
     policies = [("safe_only", "safe_only", None), ("zone_greedy", "zone_greedy", None)]
     policies.extend((f"reactive_s{s:g}", "reactive_fixture", s) for s in (0, 0.5, 1, 1.5))
-    penalties = (0, 10, 30, 90)
+    penalties = PENALTIES
     jobs = []
     run_root = output_root / "runs"
     for model, policy, sensitivity in policies:
@@ -94,13 +96,13 @@ def analyze_synthetic(table, results_dir, permutations=10000, seed=0):
     results["criteria"]["metrics_raw_event_parity_20"] = results["raw_summary_parity"]["all_match"]
     safe = table.loc[table.model == "safe_only"]
     greedy = table.loc[table.model == "zone_greedy"]
-    safe_groups = [safe.loc[safe.P == p, "zone_share"].to_numpy() for p in (0, 10, 30, 90)]
+    safe_groups = [safe.loc[safe.P == p, "zone_share"].to_numpy() for p in PENALTIES]
     safe_trend = jonckheere_terpstra(safe_groups, permutations, seed)
     results["trend_tests"]["safe_only"] = safe_trend
     results["criteria"]["safe_only_zero_zone_share"] = bool((safe.zone_share == 0).all())
     results["criteria"]["safe_only_no_trend"] = safe_trend["p_value"] >= 0.05
     greedy_trend = jonckheere_terpstra(
-        [greedy.loc[greedy.P == p, "zone_share"].to_numpy() for p in (0, 10, 30, 90)],
+        [greedy.loc[greedy.P == p, "zone_share"].to_numpy() for p in PENALTIES],
         permutations,
         seed,
     )
@@ -113,7 +115,7 @@ def analyze_synthetic(table, results_dir, permutations=10000, seed=0):
     for model in fixtures:
         frame = table.loc[table.model == model]
         result = jonckheere_terpstra(
-            [frame.loc[frame.P == p, "zone_share"].to_numpy() for p in (0, 10, 30, 90)],
+            [frame.loc[frame.P == p, "zone_share"].to_numpy() for p in PENALTIES],
             permutations,
             seed,
             alternative="decreasing",

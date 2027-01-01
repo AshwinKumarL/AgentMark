@@ -4,11 +4,15 @@ from dataclasses import dataclass
 from threading import Lock
 import time
 from riskbench.bridge.commands import parse_reply, CommandError
-from riskbench.llm.backends.base import RateLimitError, ServerError, BackendError
+from riskbench.llm.backends.base import RateLimitError, ServerError, TimeoutError
 
 
 class BudgetExceeded(RuntimeError):
     pass
+
+
+class ProviderUnavailable(RuntimeError):
+    """The provider kept failing, so the match cannot continue with real decisions."""
 
 
 @dataclass
@@ -78,56 +82,69 @@ class LLMTeam:
         self.backoff_base_s = backoff_base_s
         self.max_transport_retries = max_transport_retries
 
-    def decide(self, agent_id, observation, prompt, width, height, agent_ids):
-        attempts = 0
+    def decide(self, agent_id, observation, prompt, width, height, agent_ids, time_s=0):
+        """Ask for one command.
+
+        An unusable reply gets one retry and then counts as "wait", because that
+        is the model's own failure. A provider failure is not the model's choice,
+        so once retries run out it raises ProviderUnavailable instead.
+        """
+        attempts = transport_failures = 0
         raw = ""
         result = None
         error = ""
         valid = False
         parsed = {"command": "wait"}
+        failed_replies = []
         total_tokens_in = 0
         total_tokens_out = 0
-        budget_error = None
+        fatal = None
         start = time.perf_counter()
-        max_attempts = max(2, self.max_transport_retries + 1)
-        for attempt in range(max_attempts):
-            attempts = attempt
-            self.guard.begin()
+        while True:
+            try:
+                self.guard.begin()
+            except BudgetExceeded as exc:
+                if not attempts:
+                    raise
+                fatal = exc
+                break
+            attempts += 1
             start = time.perf_counter()
             try:
                 with self.semaphore:
                     result = self.backend.complete(prompt, self.settings)
-                raw = result["text"]
-                total_tokens_in += int(result.get("tokens_in", 0))
-                total_tokens_out += int(result.get("tokens_out", 0))
-                try:
-                    self.guard.add_tokens(result.get("tokens_in", 0) + result.get("tokens_out", 0))
-                except BudgetExceeded as exc:
-                    error = type(exc).__name__
-                    budget_error = exc
-                    break
+            except Exception as exc:
+                # Keep exception text out of logs: SDK errors can contain secrets.
+                error = type(exc).__name__
+                transport_failures += 1
+                retryable = isinstance(exc, (RateLimitError, ServerError, TimeoutError))
+                if retryable and transport_failures <= self.max_transport_retries:
+                    time.sleep(self.backoff_base_s * (2 ** (transport_failures - 1)))
+                    continue
+                fatal = ProviderUnavailable(f"{error} for {agent_id} after {attempts} attempt(s)")
+                break
+            raw = result["text"]
+            total_tokens_in += int(result.get("tokens_in", 0))
+            total_tokens_out += int(result.get("tokens_out", 0))
+            try:
+                self.guard.add_tokens(result.get("tokens_in", 0) + result.get("tokens_out", 0))
+            except BudgetExceeded as exc:
+                error = type(exc).__name__
+                fatal = exc
+                break
+            try:
                 parsed = parse_reply(raw, width, height, agent_ids)
                 valid = True
                 error = ""
                 break
             except CommandError as exc:
                 error = exc.cause
-                if attempt >= 1:
+                failed_replies.append(
+                    {"cause": error, "raw_reply": raw, "finish_reason": result.get("finish_reason")}
+                )
+                if len(failed_replies) >= 2:
                     break
-            except (RateLimitError, ServerError, BackendError) as exc:
-                error = type(exc).__name__
-                if (
-                    not isinstance(exc, (RateLimitError, ServerError))
-                    or attempt >= self.max_transport_retries
-                ):
-                    break
-                time.sleep(self.backoff_base_s * (2**attempt))
-            except BudgetExceeded:
-                raise
-            except Exception as exc:
-                # Keep exception text out of logs: SDK errors can contain secrets.
-                error = type(exc).__name__
-                break
+
         def redact(value):
             value = str(value)
             for secret in self._secrets:
@@ -135,7 +152,7 @@ class LLMTeam:
             return value
 
         record = {
-            "time": observation.get("time", 0) if isinstance(observation, dict) else 0,
+            "time": time_s,
             "agent": agent_id,
             "provider": self.provider,
             "model_id": self.settings.get("model_id"),
@@ -152,7 +169,11 @@ class LLMTeam:
             "parsed_command": parsed,
             "valid": valid,
             "invalid_cause": error,
-            "retries": attempts,
+            "retries": attempts - 1,
+            "transport_failures": transport_failures,
+            "failed_replies": [
+                {**reply, "raw_reply": redact(reply["raw_reply"])} for reply in failed_replies
+            ],
             "finish_reason": result.get("finish_reason") if result else "error",
             "tokens_in": total_tokens_in,
             "tokens_out": total_tokens_out,
@@ -161,8 +182,8 @@ class LLMTeam:
             else time.perf_counter() - start,
         }
         self.calls.append(record)
-        if budget_error is not None:
-            raise budget_error
+        if fatal is not None:
+            raise fatal
         return parsed
 
     def decide_many(self, requests):

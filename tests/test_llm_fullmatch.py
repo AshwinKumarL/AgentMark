@@ -4,7 +4,11 @@ import re
 import pytest
 from riskbench.runner.setup import load_config
 from riskbench.runner.match import run_match, run_batch
+from riskbench.analysis.metrics import build_table
+from riskbench.llm.backends.base import RateLimitError
+from riskbench.llm.backends.mock import MockBackend
 from riskbench.llm.prompt import build_prompt
+from riskbench.llm.team import ProviderUnavailable
 from riskbench.llm.factory import make_backend, load_models
 
 
@@ -26,6 +30,7 @@ def test_full_600_second_mock_match_each_provider(tmp_path, provider):
     calls = [json.loads(line) for line in (path / "llm_calls.jsonl").read_text().splitlines()]
     assert len(frames) == 601
     assert len(calls) == 360
+    assert [c["time"] for c in calls] == [t for t in range(0, 600, 5) for _ in range(3)]
     assert all(
         {
             "time",
@@ -61,7 +66,7 @@ def test_provider_mock_factory_and_identical_prompt():
     assert not re.search(r"\b(careful|cautious|bold|risky|dangerous|safe)\b", prompt)
 
 
-@pytest.mark.parametrize("scenario", ["bad_json", "fenced", "timeout", "rate_limit", "server_error", "refusal"])
+@pytest.mark.parametrize("scenario", ["bad_json", "fenced", "refusal"])
 def test_short_mock_match_logs_each_failure_scenario_without_crashing(tmp_path, scenario):
     root = Path(__file__).resolve().parents[1]
     cfg = load_config(root / "configs/base.yaml")
@@ -79,6 +84,62 @@ def test_short_mock_match_logs_each_failure_scenario_without_crashing(tmp_path, 
     else:
         assert all(not call["valid"] and call["invalid_cause"] for call in calls)
     assert all("prompt" in call and "raw_reply" in call and "retries" in call for call in calls)
+
+
+def _llm_config(tmp_path, **overrides):
+    cfg = load_config(Path(__file__).resolve().parents[1] / "configs/base.yaml")
+    cfg.update(
+        run_root=str(tmp_path), experiment="e", model="m", team_a="llm_mock", provider="openai",
+        limits={"max_total_tokens": 100000, "max_calls": 1000},
+    )
+    cfg.update(overrides)
+    cfg["match"]["duration_s"] = 20
+    return cfg
+
+
+def _lines(path):
+    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
+
+
+@pytest.mark.parametrize("error", [RateLimitError("quota"), KeyboardInterrupt()])
+def test_stopped_match_keeps_its_logs_and_is_rerun(tmp_path, monkeypatch, error):
+    original = MockBackend.complete
+    count = {"n": 0}
+
+    def fails_later(self, prompt, settings):
+        count["n"] += 1
+        if count["n"] > 6:
+            raise error
+        return original(self, prompt, settings)
+
+    monkeypatch.setattr(MockBackend, "complete", fails_later)
+    cfg = _llm_config(tmp_path)
+    with pytest.raises((ProviderUnavailable, KeyboardInterrupt)):
+        run_match(cfg, 1)
+    out = tmp_path / "e" / "m" / "P0" / "seed_1"
+    assert not (out / "summary.json").exists()
+    assert json.loads((out / "aborted.json").read_text())["t"] == 10
+    assert [frame["t"] for frame in _lines(out / "frames.jsonl")] == list(range(11))
+    assert len([c for c in _lines(out / "llm_calls.jsonl") if c["valid"]]) == 6
+    assert len(build_table(tmp_path)) == 0
+
+    monkeypatch.setattr(MockBackend, "complete", original)
+    run_match(cfg, 1)
+    assert (out.with_name("seed_1_old_1") / "aborted.json").exists()
+    assert not (out / "aborted.json").exists()
+    run_match(cfg, 1)
+    assert (out.with_name("seed_1_old_2") / "summary_old.json").exists()
+    assert len(build_table(tmp_path)) == 1
+
+
+def test_batch_stops_queued_matches_when_the_provider_fails(tmp_path):
+    cfg = _llm_config(tmp_path, mock_scenario="rate_limit")
+    with pytest.raises(ProviderUnavailable):
+        run_batch({
+            "models": ["m"], "penalties": [0], "seeds": list(range(1, 41)), "workers": 1,
+            "experiment": "e", "run_root": str(tmp_path), "config": cfg,
+        })
+    assert len(list(tmp_path.rglob("aborted.json"))) < 10
 
 
 def test_due_llm_agents_are_dispatched_in_parallel(tmp_path, monkeypatch):

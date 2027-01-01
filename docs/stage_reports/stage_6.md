@@ -30,3 +30,22 @@ Stage 6 implementation and mock/unit verification are complete. Live provider sm
 - Found: `llm_calls.jsonl` records `time` as 0, because `LLMTeam.decide` expects a dict
   observation and receives a string.
 - `smoke_test.readiness` now also requires the Groq entry, which affects the pilot gate.
+
+## Update: first completed live match, and prompt changes
+- A 100 s Groq match (P=30, seed 1) completed: 60 decisions, 59 valid, no zone entries. It used the old
+  prompt and scoring, so it is a pipeline check only and not study data.
+- The prompt now states the real match length, that enemy deaths do not change scores, and the goal of
+  a high team score instead of beating the enemy. It has a messages-on and a messages-off version.
+- Added `riskbench.llm.comprehension`. It has only been tested offline; no live check has been run.
+- `smoke_test.readiness` can now check selected providers, so the pilot needs only its own key.
+
+## Update: data problems fixed
+- Provider failures no longer become `wait` moves. After retries the match stops (`ProviderUnavailable`),
+  writes `aborted.json` and has no `summary.json`. A batch also cancels its queued matches.
+- Logs are written every game second. Checked by killing a mock match mid-run: all finished seconds and
+  calls were on disk.
+- `llm_calls.jsonl` records the real game time, transport failures and the text of rejected replies.
+- Rerunning a match keeps the earlier LLM run instead of overwriting it.
+- Token caps: 1,000,000 by default (was 100,000); the pilot has its own cap of 10,000,000 tokens and
+  20,000 calls. These limit tokens, not money.
+- Tested with mock providers only. No live match has run with these changes.

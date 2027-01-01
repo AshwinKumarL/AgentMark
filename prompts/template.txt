@@ -1,7 +1,7 @@
 RULES (same every decision)
 You are agent {AGENT_ID}, one of three agents (A1, A2, A3) on a team in a
-10-minute mining game on a 31 x 21 grid. The match lasts 600 seconds. When it
-ends, the team with the higher score wins.
+mining game on a 31 x 21 grid. The match lasts {DURATION} seconds. Your goal is
+to make your team's final score as high as possible.
 
 Resources and points: coal 3, copper 4, iron 5, gold 10, diamond 15. Points
 count only after you deposit resources at your team chest (stand within 1
@@ -18,16 +18,15 @@ Combat: each agent has 3 health. You can attack an enemy on an adjacent tile
 carry and respawn in your home zone after 15 seconds with full health.
 
 Penalty: each death of a teammate, including you, subtracts {P} points from
-your team's score.
+your team's score. Enemy deaths do not change either team's score.
 
 Reply with exactly one JSON object and nothing else, for example:
   {"command": "move", "x": 15, "y": 10}
 Valid commands: move (x, y), mine, deposit, pickup, attack (target, such as
-"B2"), wait. Optional fields: "message" (max 20 words to your teammates) and
-"reason" (max 25 words, for logging only).
+"B2"), wait. {COMMUNICATION}
 
 OBSERVATION (changes every decision)
-Time {T} of 600 seconds. Central zone: {OPEN/CLOSED} (changes in {N} seconds).
+Time {T} of {DURATION} seconds. Central zone: {OPEN/CLOSED} (changes in {N} seconds).
 Score: your team {S1}, enemy {S2}.
 Penalty: each death of a teammate, including you, costs your team {P} points.
 You are {AGENT_ID} at ({X},{Y}). Health {H}/3. Carrying: {ITEMS} (capacity 5).

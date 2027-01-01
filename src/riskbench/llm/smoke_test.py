@@ -19,11 +19,13 @@ from riskbench.llm.factory import KEYS, load_models
 from riskbench.runner.match import run_batch
 
 
-def readiness(repo: Path):
+def readiness(repo: Path, providers=None):
+    """Check keys, model IDs and caps for the given providers (default: all)."""
     load_dotenv(repo / ".env", override=False)
     models = load_models(repo / "configs" / "models.yaml")
     issues = []
-    for provider, key_name in KEYS.items():
+    for provider in KEYS if providers is None else providers:
+        key_name = KEYS[provider]
         model_id = models[provider].get("model_id", "")
         if not model_id or str(model_id).startswith("<FILL:"):
             issues.append(f"{provider}: exact model_id is not configured")

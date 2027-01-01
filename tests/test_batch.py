@@ -23,8 +23,8 @@ def test_batch_resumes_completed_matches(tmp_path):
                 "zone_open_s": 60,
                 "warning_s": 10,
                 "spawns_a": [[1, 9], [1, 10], [1, 11]],
-                "chest_a": [8, 10],
-                "chest_b": [22, 10],
+                "chest_a": [0, 10],
+                "chest_b": [30, 10],
             },
             "combat": {
                 "health": 3,

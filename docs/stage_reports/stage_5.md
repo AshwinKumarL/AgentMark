@@ -40,3 +40,27 @@ All 7 quantitative Stage 5 calibration criteria pass on the 600-match run (`work
 Chests moved from (0,10)/(30,10) to (8,10)/(22,10), matching `docs/SPEC.md`. All calibration
 numbers above were measured before this change (and before commit `5cb4931`), so they are out of
 date. Calibration has not been re-run.
+
+## Update: re-run for the new research questions
+600 matches in `work/stage5_rq_v1` (local only), with chests at (8,10)/(22,10), penalties 0/30/60/90
+and the penalty charged to team A only. Added criterion: the non-zero penalties must straddle the
+break-even penalty, which RQ2 needs.
+
+- `safe_only`: gross `541.72`, deaths `0.00`. `zone_greedy`: gross `554.70`, deaths `2.20`.
+- **FAIL** `zone_greedy` gross >= 1.3 x `safe_only` (ratio `1.02`).
+- **FAIL** penalties straddle break-even (break-even `5.9`, 95% interval `-7.8` to `15.7`).
+- The other six criteria pass.
+
+Cause: the chest move. A 30-seed check with the current code and only the chests put back at
+(0,10)/(30,10) gives `safe_only` 452.0, `zone_greedy` 596.5 and break-even `60.2` (`45.6` to `79.7`).
+Chests near the zone border shorten home trips, which helps home mining more than central mining.
+
+## Update: chests moved back, calibration passes
+The owner chose to put the chests back at (0,10)/(30,10). Nothing else in the arena changed. Full
+re-run of 600 matches in `work/stage5_rq_v2` (local only):
+
+- `safe_only`: gross `453.26`, deaths `0.00`. `zone_greedy`: gross `600.40`, deaths `2.42`.
+- Break-even `60.8` (95% interval `49.9` to `74.8`). `zone_greedy` net against `safe_only` net (453.26):
+  P=0 `600.40`, P=30 `527.80`, P=60 `455.20`, P=90 `382.60`.
+- All eight quantitative criteria pass.
+- The two-match viewer review is still open.

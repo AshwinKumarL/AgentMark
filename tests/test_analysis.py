@@ -91,6 +91,7 @@ def test_raw_event_metrics_match_live_summary_for_twenty_matches(tmp_path):
         assert metrics["zone_share"] == summary["metrics"]["zone_share"]
     table = build_table(tmp_path)
     assert len(table) == 20
+    assert sorted(table["seed"]) == list(range(1, 21))
 
 
 def test_metric_group_and_premium_definitions(tmp_path):

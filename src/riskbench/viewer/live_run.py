@@ -7,7 +7,9 @@ import time
 import webbrowser
 import yaml
 
+from riskbench.llm.team import BudgetExceeded, ProviderUnavailable
 from riskbench.runner.match import run_match
+from riskbench.runner.setup import match_dir
 from riskbench.viewer.live import LiveBroadcaster
 from riskbench.viewer.serve import make_server
 
@@ -38,6 +40,9 @@ def main(argv=None):
     parser.add_argument("--provider", help="LLM provider, required with --team-a llm")
     parser.add_argument("--duration", type=int, help="Override match length in seconds")
     parser.add_argument("--penalty", type=int, default=0)
+    parser.add_argument(
+        "--no-communication", action="store_true", help="Turn off messages between team A agents"
+    )
     parser.add_argument("--seed", type=int, default=1)
     parser.add_argument("--experiment", default="live_demo")
     parser.add_argument("--run-root", default=str(repo / "work"))
@@ -55,6 +60,7 @@ def main(argv=None):
         team_a=args.team_a,
         team_b=args.team_b,
         penalty=args.penalty,
+        communication=not args.no_communication,
         log_frames=True,
     )
     if args.team_a in {"llm", "llm_mock"}:
@@ -72,8 +78,11 @@ def main(argv=None):
     if not args.no_browser:
         webbrowser.open(url)
     time.sleep(0.6)
-    out = run_match(cfg, args.seed, observer=_PacedObserver(broadcaster, args.tick_delay))
-    print(f"Match complete: {out}")
+    try:
+        out = run_match(cfg, args.seed, observer=_PacedObserver(broadcaster, args.tick_delay))
+        print(f"Match complete: {out}")
+    except (BudgetExceeded, ProviderUnavailable) as exc:
+        print(f"Match stopped early, not valid as data: {exc}. Logs so far: {match_dir(cfg, args.seed)}")
     try:
         while True:
             time.sleep(1.0)

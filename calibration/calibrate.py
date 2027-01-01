@@ -89,7 +89,13 @@ def calibrate(base_cfg, calibration_cfg, run_root):
         Path(s["path"]) / "frames.jsonl"
         for s in p0_greedy
     )
+    greedy_deaths = greedy["0"]["deaths"]
+    break_even = (
+        (greedy["0"]["gross"] - safe["0"]["gross"]) / greedy_deaths if greedy_deaths else None
+    )
+    levels = sorted(p for p in calibration_cfg["penalties"] if p > 0)
     report["additional_metrics"] = {
+        "break_even_penalty": break_even,
         "p0_zone_greedy_win_rate_half_ties": p0_greedy_wins,
         "scripted_mirrored_side_win_rate_half_ties": side_swap_winrate,
         "scripted_side_a_wins": sum(
@@ -115,6 +121,10 @@ def calibrate(base_cfg, calibration_cfg, run_root):
     report["criteria"]["greedy_win_rate_30_to_70"] = 0.30 <= p0_greedy_wins <= 0.70
     report["criteria"]["scripted_mirrored_sides_45_to_55"] = (
         0.45 <= side_swap_winrate <= 0.55
+    )
+    # RQ2 needs penalties on both sides of the point where entering stops paying.
+    report["criteria"]["penalties_straddle_break_even"] = (
+        break_even is not None and levels[0] < break_even < levels[-1]
     )
     report["criteria"]["premium_veins_ready_60_percent"] = readiness >= 0.60
     report["policy_changes"] = [

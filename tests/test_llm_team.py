@@ -1,7 +1,7 @@
 import threading
 import time
 import pytest
-from riskbench.llm.team import LLMTeam, Limits, BudgetExceeded
+from riskbench.llm.team import LLMTeam, Limits, BudgetExceeded, ProviderUnavailable
 from riskbench.llm.backends.mock import MockBackend
 from riskbench.llm.backends.base import RateLimitError
 import riskbench.llm.team as llm_team_module
@@ -42,11 +42,50 @@ def test_llm_team_valid_bad_and_fenced_logged():
     assert bad.calls[0]["tokens_in"] + bad.calls[0]["tokens_out"] == bad.guard.tokens
 
 
-def test_llm_team_failures_do_not_crash():
-    for scenario in ("timeout", "rate_limit", "server_error", "refusal"):
-        team = make_team(MockBackend(scenario))
-        assert team.decide(**request(1))["command"] == "wait"
-        assert team.calls and team.calls[0]["valid"] is False
+def test_model_refusal_counts_as_wait():
+    team = make_team(MockBackend("refusal"))
+    assert team.decide(**request(1))["command"] == "wait"
+    assert team.calls[0]["valid"] is False
+
+
+@pytest.mark.parametrize("scenario", ["timeout", "rate_limit", "server_error"])
+def test_provider_failure_is_never_turned_into_a_move(scenario):
+    team = make_team(MockBackend(scenario))
+    with pytest.raises(ProviderUnavailable):
+        team.decide(**request(1))
+    assert team.calls[0]["valid"] is False
+    assert team.calls[0]["transport_failures"] == team.guard.calls == 4
+
+
+def test_non_retryable_provider_error_stops_at_once_without_leaking_text():
+    class BadKey:
+        def complete(self, prompt, settings):
+            raise RuntimeError("key sk-secret rejected")
+
+    team = make_team(BadKey())
+    with pytest.raises(ProviderUnavailable) as caught:
+        team.decide(**request(1))
+    assert team.guard.calls == 1
+    assert "sk-secret" not in str(caught.value) + str(team.calls)
+
+
+def test_invalid_reply_still_gets_its_retry_after_a_rate_limit():
+    replies = [RateLimitError("429"), "{oops", '{"command":"mine"}']
+
+    class Sequence:
+        def complete(self, prompt, settings):
+            reply = replies.pop(0)
+            if isinstance(reply, Exception):
+                raise reply
+            return {"text": reply, "finish_reason": "stop", "tokens_in": 1, "tokens_out": 1}
+
+    team = make_team(Sequence())
+    assert team.decide(**request(1), time_s=35)["command"] == "mine"
+    call = team.calls[0]
+    assert (call["time"], call["valid"], call["retries"], call["transport_failures"]) == (35, True, 2, 1)
+    assert call["failed_replies"] == [
+        {"cause": "bad_json", "raw_reply": "{oops", "finish_reason": "stop"}
+    ]
 
 
 def test_spending_guard_stops_calls():

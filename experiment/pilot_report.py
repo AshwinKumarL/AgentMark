@@ -10,6 +10,17 @@ from riskbench.llm.smoke_test import readiness
 from riskbench.runner.match import run_batch
 
 
+def _conditions(pilot_cfg: dict) -> int:
+    """Conditions per model: each penalty, plus the messaging-off cells."""
+    return len(pilot_cfg["penalties"]) + len(pilot_cfg.get("communication_off_penalties", []))
+
+
+def _mean(values, digits: int):
+    """Rounded mean, or None when undefined (for example, no zone entries)."""
+    mean = values.mean()
+    return None if mean != mean else round(float(mean), digits)
+
+
 def run_pilot(
     pilot_cfg: dict,
     base_cfg: dict,
@@ -18,7 +29,11 @@ def run_pilot(
 ) -> Path:
     """Run the Stage 7 pilot matrix (mock or verified live)."""
     if not mock:
-        _, _, issues = readiness(Path(__file__).resolve().parents[1])
+        provider_map = pilot_cfg.get("provider_by_model", {})
+        providers = [provider_map.get(model, model) for model in pilot_cfg["models"]]
+        _, _, issues = readiness(Path(__file__).resolve().parents[1], providers)
+        if not pilot_cfg.get("live_enabled", False):
+            issues.append("live_enabled is false in the pilot config")
         if issues:
             raise RuntimeError(
                 "Live pilot blocked: " + "; ".join(issues)
@@ -30,6 +45,8 @@ def run_pilot(
         "team_b": pilot_cfg.get("team_b", "scripted"),
         "mock_scenario": pilot_cfg.get("mock_scenario", "valid"),
     }
+    if not mock and "limits" in pilot_cfg:
+        config["limits"] = dict(pilot_cfg["limits"])
     if mock:
         config.setdefault("limits", {"max_total_tokens": 50_000_000, "max_calls": 200_000})
     matrix = {
@@ -37,6 +54,7 @@ def run_pilot(
         "models": list(pilot_cfg["models"]),
         "provider_by_model": dict(pilot_cfg.get("provider_by_model", {})),
         "penalties": list(pilot_cfg["penalties"]),
+        "communication_off_penalties": list(pilot_cfg.get("communication_off_penalties", [])),
         "seeds": list(pilot_cfg["seeds"]),
         "workers": int(pilot_cfg.get("workers", 4)),
         "run_root": str(root),
@@ -72,9 +90,9 @@ def summarize_pilot(
     out_path.mkdir(parents=True, exist_ok=True)
     table = build_table(exp_path)
     expected_matches = (
-        len(pilot_cfg["models"]) * len(pilot_cfg["penalties"]) * len(pilot_cfg["seeds"])
+        len(pilot_cfg["models"]) * _conditions(pilot_cfg) * len(pilot_cfg["seeds"])
         if pilot_cfg
-        else 48
+        else 18
     )
     main_seeds = int((pilot_cfg or {}).get("main_seeds_per_cell", 15))
     workers = max(1, int((pilot_cfg or {}).get("workers", 4)))
@@ -103,12 +121,17 @@ def summarize_pilot(
                 "total_tokens": tok_in + tok_out,
                 "calls": calls,
             }
-        for (model, penalty), group in table.groupby(["model", "P"]):
+        for (model, penalty, communication), group in table.groupby(
+            ["model", "P", "communication"]
+        ):
             by_cell.append(
                 {
                     "model": str(model),
                     "penalty": int(penalty),
+                    "communication": bool(communication),
                     "matches": int(len(group)),
+                    "mean_entries": _mean(group["entries"], 2),
+                    "mean_group_entry_share": _mean(group["group_entry_share"], 4),
                     "mean_zone_share": round(float(group["zone_share"].mean()), 4),
                     "mean_gross": round(float(group["gross"].mean()), 2),
                     "mean_deaths": round(float(group["deaths"].mean()), 2),
@@ -119,8 +142,8 @@ def summarize_pilot(
 
     pilot_matches = int(len(table))
     n_models = len(by_model) or (len(pilot_cfg["models"]) if pilot_cfg else 4)
-    n_penalties = len(pilot_cfg["penalties"]) if pilot_cfg else 4
-    projected_main_matches = n_models * n_penalties * main_seeds
+    n_conditions = _conditions(pilot_cfg) if pilot_cfg else 6
+    projected_main_matches = n_models * n_conditions * main_seeds
     scale = (projected_main_matches / pilot_matches) if pilot_matches else 0.0
     total_tokens_in = int(table["tokens_in"].sum()) if not table.empty else 0
     total_tokens_out = int(table["tokens_out"].sum()) if not table.empty else 0
@@ -186,6 +209,22 @@ def summarize_pilot(
             f"| {model} | {m['matches']} | {m['mean_zone_share']:.3f} | {m['mean_gross']:.2f} | "
             f"{m['mean_deaths']:.2f} | {m['mean_net']:.2f} | {m['mean_invalid_rate']:.3f} | "
             f"{m['total_tokens']} | {m['calls']} |"
+        )
+    lines.extend(
+        [
+            "",
+            "## By condition",
+            "",
+            "| P | Messages | Matches | Entries | Group entry share | Zone share | Deaths | Net |",
+            "|---:|---|---:|---:|---:|---:|---:|---:|",
+        ]
+    )
+    for cell in by_cell:
+        share = cell["mean_group_entry_share"]
+        lines.append(
+            f"| {cell['penalty']} | {'on' if cell['communication'] else 'off'} | {cell['matches']} | "
+            f"{cell['mean_entries']:.2f} | {'n/a' if share is None else f'{share:.3f}'} | "
+            f"{cell['mean_zone_share']:.3f} | {cell['mean_deaths']:.2f} | {cell['mean_net']:.2f} |"
         )
     proj = report["projection"]
     lines.extend(

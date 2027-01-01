@@ -1,14 +1,22 @@
+# One LLM, four penalties with messages on, plus messages off at the two extremes.
+# 6 conditions x 3 seeds = 18 matches.
 experiment: pilot
 run_root: runs
-models: [openai, google, anthropic, xai]
+models: [study_llm]
+# groq is a stand-in for testing. Set the study model here once it is chosen,
+# then set live_enabled to true.
 provider_by_model:
-  openai: openai
-  google: google
-  anthropic: anthropic
-  xai: xai
-penalties: [0, 10, 30, 90]
+  study_llm: groq
+live_enabled: false
+penalties: [0, 30, 60, 90]
+communication_off_penalties: [0, 90]
 seeds: [1, 2, 3]
 workers: 4
 team_a: llm
 team_b: scripted
 main_seeds_per_cell: 15
+# Hard stop for the live pilot. 18 matches need roughly 5.8 million tokens and
+# 6,500 to 13,000 calls (extrapolated from one 100 s Groq match).
+limits:
+  max_total_tokens: 10000000
+  max_calls: 20000
