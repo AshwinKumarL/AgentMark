@@ -16,6 +16,9 @@ python -m riskbench.runner.cli
 # Run a 600s ZoneGreedy vs Scripted demo match
 python -c "import yaml; from pathlib import Path; from riskbench.runner.match import run_match; cfg=yaml.safe_load(Path('configs/base.yaml').read_text()); cfg.update(run_root='work', experiment='demo', model='zone_greedy', team_a='zone_greedy', team_b='scripted', penalty=0); print(run_match(cfg, 1))"
 
+# Live LLM match through Groq (needs GROQ_API_KEY in .env)
+python -m riskbench.viewer.live_run --team-a llm --provider groq --duration 100 --penalty 30
+
 # Launch the interactive browser replay viewer on any match folder
 python -m riskbench.viewer.serve work\demo\zone_greedy\P0\seed_1 --port 8765
 ```
@@ -25,7 +28,7 @@ python -m riskbench.viewer.serve work\demo\zone_greedy\P0\seed_1 --port 8765
 ## 2. Run the Tests & Lint
 
 ```powershell
-# Full test suite (all 86 tests)
+# Full test suite (94 tests)
 python -m pytest -q
 
 # Linter

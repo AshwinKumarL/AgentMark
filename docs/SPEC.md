@@ -46,6 +46,8 @@ current observation, own last 5 commands, last 10 team messages.
 
 MODELS AND EXPERIMENT
 Providers: openai (GPT), google (Gemini), anthropic (Claude), xai (Grok).
+groq (openai/gpt-oss-20b) is an extra provider for pipeline testing only; it is
+not part of the four-model matrix.
 Model IDs in configs/models.yaml as "<FILL: exact model id>". Keys from
 environment variables loaded from .env (OPENAI_API_KEY, GEMINI_API_KEY,
 ANTHROPIC_API_KEY, XAI_API_KEY, or the names in each provider's docs).

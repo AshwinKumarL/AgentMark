@@ -35,3 +35,8 @@
 
 ## Status
 All 7 quantitative Stage 5 calibration criteria pass on the 600-match run (`work/stage5_final_v7`). Live browser viewer inspection remains pending Chrome remote debugging availability. No Stage 5 tag or push.
+
+## Update: chest positions changed
+Chests moved from (0,10)/(30,10) to (8,10)/(22,10), matching `docs/SPEC.md`. All calibration
+numbers above were measured before this change (and before commit `5cb4931`), so they are out of
+date. Calibration has not been re-run.

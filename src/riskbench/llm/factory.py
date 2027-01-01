@@ -8,6 +8,7 @@ from riskbench.llm.backends.providers import (
     GoogleBackend,
     AnthropicBackend,
     XAIBackend,
+    GroqBackend,
 )
 
 KEYS = {
@@ -15,12 +16,14 @@ KEYS = {
     "google": "GEMINI_API_KEY",
     "anthropic": "ANTHROPIC_API_KEY",
     "xai": "XAI_API_KEY",
+    "groq": "GROQ_API_KEY",
 }
 ADAPTERS = {
     "openai": OpenAIBackend,
     "google": GoogleBackend,
     "anthropic": AnthropicBackend,
     "xai": XAIBackend,
+    "groq": GroqBackend,
 }
 
 
